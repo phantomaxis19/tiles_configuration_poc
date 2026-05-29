@@ -14,18 +14,18 @@ function CinematicIntro({ isLoaded, controlsRef }) {
       // 1. Disable user controls during the opening animation to prevent glitches
       controlsRef.current.enabled = false;
 
-      // 2. Set far panoramic starting point
-      camera.position.set(0.8, 2.8, 7.8);
-      controlsRef.current.target.set(0, 0.8, 0);
+      // 2. Set far panoramic starting point (sweeping wide angle)
+      camera.position.set(1.0, 3.5, 8.0);
+      controlsRef.current.target.set(0.0, 0.8, 0.0);
       controlsRef.current.update();
 
-      // 3. GSAP Cinematic camera glide
+      // 3. GSAP Cinematic camera glide (Tuned for extremely smooth deceleration)
       gsap.to(camera.position, {
-        x: 0,
-        y: 1.4,
-        z: 4.4,
-        duration: 2.5,
-        ease: 'power3.out',
+        x: 5.64,
+        y: 2.61,
+        z: -4.86,
+        duration: 3.2,
+        ease: 'power3.inOut',
         onUpdate: () => {
           controlsRef.current.update();
         },
@@ -36,13 +36,13 @@ function CinematicIntro({ isLoaded, controlsRef }) {
         }
       });
 
-      // 5. GSAP target shift for an elegant parallax slide
+      // 5. GSAP target shift for an elegant parallax slide matching the custom viewpoint
       gsap.to(controlsRef.current.target, {
-        x: 0,
-        y: 1.0,
-        z: 0,
-        duration: 2.5,
-        ease: 'power3.out'
+        x: 0.05,
+        y: 0.85,
+        z: -0.02,
+        duration: 3.2,
+        ease: 'power3.inOut'
       });
     }
   }, [isLoaded, camera, controlsRef]);
@@ -91,7 +91,7 @@ export default function App() {
         shadows
         dpr={[1, 1.5]} // Limit pixel ratio to 1.5 on high-DPI screens for fluid 60fps mobile execution
         gl={{ preserveDrawingBuffer: true, antialias: true }}
-        camera={{ fov: 40, near: 0.1, far: 100, position: [0.8, 2.8, 7.8] }}
+        camera={{ fov: 40, near: 0.1, far: 100, position: [1.0, 3.5, 8.0] }}
       >
         {/* Clean, Solid Studio Backdrop (Eliminates distorted panoramic background images) */}
         <color attach="background" args={['#FAF8F5']} />
@@ -133,10 +133,10 @@ export default function App() {
           enableDamping
           dampingFactor={0.05}
           minDistance={2}
-          maxDistance={8}
+          maxDistance={12} // Increased to 12 to perfectly accommodate custom view spacing without clamping
           minPolarAngle={Math.PI * 0.1}
           maxPolarAngle={Math.PI * 0.55}
-          target={[0, 0.8, 0]}
+          target={[0.0, 0.8, 0.0]}
         />
       </Canvas>
     </div>
