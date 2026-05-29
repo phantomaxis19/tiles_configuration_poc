@@ -553,34 +553,41 @@ export default function App() {
 
       {/* ── Render Spec Sheet outside #root using React Portal ── */}
       {capturedScreenshot && createPortal(
-        <div id="print-spec-sheet">
+        <div id="print-spec-sheet" style={{
+          fontFamily: '"Outfit", sans-serif',
+          color: '#2C2520',
+          padding: '20px',
+          boxSizing: 'border-box'
+        }}>
+          {/* Header Row */}
           <div style={{
             display: 'flex',
             justifyContent: 'space-between',
-            alignItems: 'flex-end',
+            alignItems: 'center',
             borderBottom: '2px solid #2C2520',
-            paddingBottom: '16px',
-            marginBottom: '24px'
+            paddingBottom: '12px',
+            marginBottom: '20px'
           }}>
             <div>
               <h1 style={{
                 fontFamily: '"Cormorant Garamond", Georgia, serif',
-                fontSize: '32px',
+                fontSize: '28px',
                 fontWeight: 300,
                 letterSpacing: '0.15em',
                 textTransform: 'uppercase',
                 margin: 0,
-                color: '#2C2520'
+                color: '#2C2520',
+                lineHeight: '1'
               }}>Orientbell</h1>
               <p style={{
                 fontFamily: '"Outfit", sans-serif',
-                fontSize: '10px',
+                fontSize: '9px',
                 fontWeight: 600,
-                letterSpacing: '0.2em',
+                letterSpacing: '0.18em',
                 textTransform: 'uppercase',
                 margin: '4px 0 0 0',
                 color: '#7E7368'
-              }}>3D Design Specification Sheet</p>
+              }}>3D Design Spec Sheet</p>
             </div>
             <div style={{
               fontFamily: '"Outfit", sans-serif',
@@ -593,99 +600,123 @@ export default function App() {
             </div>
           </div>
 
-          {/* Screenshot Render Showcase */}
-          <div style={{
-            border: '1px solid rgba(0,0,0,0.08)',
-            background: '#FAF8F5',
-            padding: '8px',
-            borderRadius: '4px',
-            marginBottom: '28px',
-            display: 'flex',
-            justifyContent: 'center'
-          }}>
-            <img 
-              src={capturedScreenshot} 
-              alt="Design Spec" 
-              style={{
-                width: '100%',
-                maxHeight: '400px',
-                objectFit: 'contain',
-                borderRadius: '2px'
-              }}
-            />
-          </div>
-
-          {/* Specs Grid */}
-          <div style={{ display: 'flex', gap: '32px', marginBottom: '32px' }}>
-            {/* Wall Tile Specifications */}
-            <div style={{ flex: 1 }}>
-              <h3 style={{
-                fontFamily: '"Outfit", sans-serif',
-                fontSize: '11px',
-                fontWeight: 700,
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                color: '#C5A059',
-                borderBottom: '1px solid #C5A059',
-                paddingBottom: '6px',
-                marginBottom: '12px'
-              }}>Wall Tile Specs</h3>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
-                <tbody>
-                  {[
-                    ['Material Model', wallTileConfig.textureSet.toUpperCase()],
-                    ['Tile Size (mm)', `${wallTileConfig.tileWidth * 1000} × ${wallTileConfig.tileHeight * 1000} mm`],
-                    ['Grout Width', `${wallTileConfig.groutWidth * 1000} mm`],
-                    ['Grout Color', getGroutColorName(wallTileConfig.groutColor)],
-                    ['Pattern Layout', wallTileConfig.layout.toUpperCase()]
-                  ].map(([label, val]) => (
-                    <tr key={label} style={{ borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
-                      <td style={{ padding: '8px 0', fontWeight: 500, color: '#7E7368' }}>{label}</td>
-                      <td style={{ padding: '8px 0', fontWeight: 600, color: '#2C2520', textAlign: 'right' }}>{val}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {/* Two-Column Layout Wrapper */}
+          <div style={{ display: 'flex', gap: '24px', alignItems: 'flex-start', marginBottom: '20px' }}>
+            
+            {/* Left Side: Screenshot Render (Compact Box) */}
+            <div style={{
+              flex: '1.2',
+              border: '1px solid rgba(0,0,0,0.06)',
+              background: '#FAF8F5',
+              padding: '6px',
+              borderRadius: '6px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxSizing: 'border-box'
+            }}>
+              <img 
+                src={capturedScreenshot} 
+                alt="Design Spec" 
+                style={{
+                  width: '100%',
+                  maxHeight: '320px',
+                  objectFit: 'contain',
+                  borderRadius: '4px'
+                }}
+              />
             </div>
 
-            {/* Floor Tile Specifications */}
-            <div style={{ flex: 1 }}>
-              <h3 style={{
-                fontFamily: '"Outfit", sans-serif',
-                fontSize: '11px',
-                fontWeight: 700,
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                color: '#C5A059',
-                borderBottom: '1px solid #C5A059',
-                paddingBottom: '6px',
-                marginBottom: '12px'
-              }}>Floor Tile Specs</h3>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
-                <tbody>
-                  {[
-                    ['Material Model', floorTileConfig.textureSet.toUpperCase()],
-                    ['Tile Size (mm)', `${floorTileConfig.tileWidth * 1000} × ${floorTileConfig.tileHeight * 1000} mm`],
-                    ['Grout Width', `${floorTileConfig.groutWidth * 1000} mm`],
-                    ['Grout Color', getGroutColorName(floorTileConfig.groutColor)],
-                    ['Pattern Layout', floorTileConfig.layout.toUpperCase()]
-                  ].map(([label, val]) => (
-                    <tr key={label} style={{ borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
-                      <td style={{ padding: '8px 0', fontWeight: 500, color: '#7E7368' }}>{label}</td>
-                      <td style={{ padding: '8px 0', fontWeight: 600, color: '#2C2520', textAlign: 'right' }}>{val}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            {/* Right Side: Specifications Stacked Vertically & Neatly */}
+            <div style={{
+              flex: '0.8',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
+              boxSizing: 'border-box'
+            }}>
+              
+              {/* Wall Tile Specifications */}
+              <div style={{
+                border: '1px solid rgba(197, 160, 89, 0.15)',
+                borderRadius: '8px',
+                padding: '12px 14px',
+                background: '#FAF8F5'
+              }}>
+                <h3 style={{
+                  fontFamily: '"Outfit", sans-serif',
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: '#C5A059',
+                  margin: '0 0 8px 0',
+                  borderBottom: '1px solid rgba(197, 160, 89, 0.2)',
+                  paddingBottom: '4px'
+                }}>Wall Tile Specifications</h3>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10px' }}>
+                  <tbody>
+                    {[
+                      ['Material', wallTileConfig.textureSet.toUpperCase()],
+                      ['Tile Size', `${wallTileConfig.tileWidth * 1000}×${wallTileConfig.tileHeight * 1000} mm`],
+                      ['Grout Width', `${wallTileConfig.groutWidth * 1000} mm`],
+                      ['Grout Color', getGroutColorName(wallTileConfig.groutColor)],
+                      ['Layout', wallTileConfig.layout.toUpperCase()]
+                    ].map(([label, val]) => (
+                      <tr key={label} style={{ borderBottom: '1px solid rgba(0,0,0,0.03)' }}>
+                        <td style={{ padding: '4px 0', fontWeight: 500, color: '#7E7368' }}>{label}</td>
+                        <td style={{ padding: '4px 0', fontWeight: 600, color: '#2C2520', textAlign: 'right' }}>{val}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Floor Tile Specifications */}
+              <div style={{
+                border: '1px solid rgba(197, 160, 89, 0.15)',
+                borderRadius: '8px',
+                padding: '12px 14px',
+                background: '#FAF8F5'
+              }}>
+                <h3 style={{
+                  fontFamily: '"Outfit", sans-serif',
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: '#C5A059',
+                  margin: '0 0 8px 0',
+                  borderBottom: '1px solid rgba(197, 160, 89, 0.2)',
+                  paddingBottom: '4px'
+                }}>Floor Tile Specifications</h3>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10px' }}>
+                  <tbody>
+                    {[
+                      ['Material', floorTileConfig.textureSet.toUpperCase()],
+                      ['Tile Size', `${floorTileConfig.tileWidth * 1000}×${floorTileConfig.tileHeight * 1000} mm`],
+                      ['Grout Width', `${floorTileConfig.groutWidth * 1000} mm`],
+                      ['Grout Color', getGroutColorName(floorTileConfig.groutColor)],
+                      ['Layout', floorTileConfig.layout.toUpperCase()]
+                    ].map(([label, val]) => (
+                      <tr key={label} style={{ borderBottom: '1px solid rgba(0,0,0,0.03)' }}>
+                        <td style={{ padding: '4px 0', fontWeight: 500, color: '#7E7368' }}>{label}</td>
+                        <td style={{ padding: '4px 0', fontWeight: 600, color: '#2C2520', textAlign: 'right' }}>{val}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
             </div>
           </div>
 
-          {/* Footer branding */}
+          {/* Footer Branding */}
           <div style={{
             borderTop: '1px solid rgba(0,0,0,0.08)',
-            paddingTop: '16px',
+            paddingTop: '10px',
             textAlign: 'center',
-            fontSize: '9px',
+            fontSize: '8px',
             color: '#A69B8E',
             fontFamily: '"Outfit", sans-serif',
             letterSpacing: '0.05em'
