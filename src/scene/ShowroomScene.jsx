@@ -1,23 +1,154 @@
 import React, { useLayoutEffect } from 'react';
-import { useGLTF } from '@react-three/drei';
+import { useGLTF, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 
 export default function ShowroomScene() {
-  // Load the optimized bathroom GLB model
+  // ── 1. Load the Bathroom GLB Mesh ──
   const { scene } = useGLTF('/bathroom.glb');
 
+  // ── 2. Load the WebP Optimized PBR Texture Maps ──
+  const [
+    wallDiff, wallNor, wallRough,
+    potDiff, potNor,
+    porcDiff, porcNor, porcRough,
+    leafDiff, leafNor, leafRough
+  ] = useTexture([
+    '/textures/wall_plaster_diff.webp',
+    '/textures/wall_plaster_nor.webp',
+    '/textures/wall_plaster_rough.webp',
+    '/textures/pot_travertine_diff.webp',
+    '/textures/pot_travertine_nor.webp',
+    '/textures/porcelain_diff.webp',
+    '/textures/porcelain_nor.webp',
+    '/textures/porcelain_rough.webp',
+    '/textures/leaf_diff.webp',
+    '/textures/leaf_nor.webp',
+    '/textures/leaf_rough.webp'
+  ]);
+
+  // ── 3. Configure Texture Wrapping & Scales (Ensures realistic tiling sizes) ──
   useLayoutEffect(() => {
-    // Traverse the scene and assign pristine baseline luxury PBR materials
+    // Plaster Wall repeat configuration (tiled 4x4 across large wall meshes)
+    [wallDiff, wallNor, wallRough].forEach((tex) => {
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      tex.colorSpace = THREE.SRGBColorSpace;
+    });
+
+    // Porcelain repeats (subtle smooth microscopic porcelain detailing)
+    [porcDiff, porcNor, porcRough].forEach((tex) => {
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+    });
+
+    // Travertine Pot repeat configuration
+    [potDiff, potNor].forEach((tex) => {
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1.5, 1.5);
+    });
+
+    // Leaves set to clamp
+    [leafDiff, leafNor, leafRough].forEach((tex) => {
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    });
+  }, [wallDiff, wallNor, wallRough, porcDiff, porcNor, porcRough, potDiff, potNor, leafDiff, leafNor, leafRough]);
+
+  // ── 4. Apply Materials on Mesh Traverse ──
+  useLayoutEffect(() => {
+    // Pre-declare materials to reuse GPU memory
+    
+    // Plaster Wall Material
+    const plasterMaterial = new THREE.MeshPhysicalMaterial({
+      map: wallDiff,
+      normalMap: wallNor,
+      roughnessMap: wallRough,
+      roughness: 0.9,
+      metalness: 0.0,
+      normalScale: new THREE.Vector2(0.5, 0.5), // Subtle plaster bump depth
+    });
+
+    // Travertine Vase/Pot Material
+    const travertineMaterial = new THREE.MeshPhysicalMaterial({
+      map: potDiff,
+      normalMap: potNor,
+      roughness: 0.85,
+      metalness: 0.0,
+      normalScale: new THREE.Vector2(0.8, 0.8) // Tactile porous stone relief
+    });
+
+    // High-Gloss White Porcelain Material (Tub, Toilet, Washbasin)
+    const porcelainMaterial = new THREE.MeshPhysicalMaterial({
+      map: porcDiff,
+      normalMap: porcNor,
+      roughnessMap: porcRough,
+      roughness: 0.08,
+      metalness: 0.0,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 1.0
+    });
+
+    // Pure Anodized Satin Gold Material (Faucets, Showers, Window/Shower Frames, Flush Buttons)
+    const goldMaterial = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#C5A059'), // Premium champagne brass gold
+      metalness: 1.0,
+      roughness: 0.25, // Sleek brushed metal sheen
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      envMapIntensity: 1.5
+    });
+
+    // Premium Realistic Tint Glass (Visible, highly reflective, refractive)
+    const luxuryGlassMaterial = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#DFE6E8'), // Luxury soft architectural grey-blue tint
+      transparent: true,
+      opacity: 0.25,             // Fully visible sheet boundary
+      roughness: 0.08,           // Tiny surface micro-scatters
+      metalness: 0.1,            // Sleek specular reflection base
+      transmission: 0.6,         // Less transparent, gorgeous volumetric density
+      thickness: 1.2,            // Volumetric refraction thickness
+      ior: 1.52,                 // Index of refraction matching crown glass
+      clearcoat: 1.0,            // Mirror front specular highlights
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 2.5       // Catch brilliant skylight reflections!
+    });
+
+    // Perfect Mirror Material
+    const mirrorMaterial = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#FFFFFF'),
+      metalness: 1.0,
+      roughness: 0.0,
+      envMapIntensity: 2.0
+    });
+
+    // Foliage Leaf Material (Plants)
+    const leafMaterial = new THREE.MeshPhysicalMaterial({
+      map: leafDiff,
+      normalMap: leafNor,
+      roughnessMap: leafRough,
+      roughness: 0.35,
+      metalness: 0.0,
+      transmission: 0.35, // Glowing backlit translucency
+      thickness: 0.08,
+      side: THREE.DoubleSide
+    });
+
     scene.traverse((child) => {
       if (!child.isMesh) return;
 
-      // Enable premium soft shadow casting and receiving
+      // Enable soft shadow mapping
       child.castShadow = true;
       child.receiveShadow = true;
 
       const name = (child.name || '').toLowerCase();
 
-      // ── 1. Faucets, Showers, Valves & Structural Frames: Satin Gold ──
+      // ── A. Flush Control buttons -> Gold ──
+      if (name.includes('flush') || name.includes('control') || name.includes('plate')) {
+        child.material = goldMaterial;
+        return;
+      }
+
+      // ── B. Faucets, Showers, Valves, Glass Tracks, Riser Rails & Window Frames -> Gold ──
       if (
         name.includes('tap') ||
         name.includes('shower') ||
@@ -31,109 +162,76 @@ export default function ShowroomScene() {
         name.includes('holder') ||
         name.includes('nurbspath')
       ) {
-        child.material = new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color('#C5A059'), // Champagne warm gold
-          metalness: 1.0,
-          roughness: 0.25, // Soft satin brushed sheen
-          clearcoat: 1.0,  // Luxury coat glaze
-          clearcoatRoughness: 0.05,
-          envMapIntensity: 1.5
-        });
+        child.material = goldMaterial;
         return;
       }
 
-      // ── 2. Bathtub, Toilet & Basin Bodies: Glossy Porcelain ──
+      // ── C. Bathtub, Toilet Body & Wash Basin -> Glossy Porcelain ──
       if (
         name.includes('toilet') ||
         name.includes('tub') ||
         name.includes('wash') ||
         name.includes('basin') ||
-        name.includes('seat') ||
-        name.includes('flush') ||
-        name.includes('sink')
+        name.includes('sink') ||
+        name.includes('seat')
       ) {
-        child.material = new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color('#FFFFFF'),
-          roughness: 0.08,
-          metalness: 0.0,
-          clearcoat: 1.0,
-          clearcoatRoughness: 0.03,
-          envMapIntensity: 1.0
-        });
+        child.material = porcelainMaterial;
         return;
       }
 
-      // ── 3. Mirrors: Perfect Chrome Reflections ──
+      // ── D. Glass Enclosures & Windows -> Realistic Architectural Tint Glass ──
+      if (name.includes('glass') || name.includes('panel')) {
+        child.material = luxuryGlassMaterial;
+        return;
+      }
+
+      // ── E. Mirrors ──
       if (name.includes('mirror')) {
-        child.material = new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color('#FFFFFF'),
-          metalness: 1.0,
-          roughness: 0.0,
-          envMapIntensity: 2.0
-        });
+        child.material = mirrorMaterial;
         return;
       }
 
-      // ── 4. Shower Enclosures & Windows: Satin Glass ──
-      if (name.includes('glass') || name.includes('window_glass')) {
-        child.material = new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color('#FFFFFF'),
-          transparent: true,
-          opacity: 0.2,
-          roughness: 0.05,
-          metalness: 0.1,
-          transmission: 0.9,
-          ior: 1.5,
-          envMapIntensity: 1.5
-        });
+      // ── F. Plant Pot / Vase -> Travertine ──
+      if (name.includes('pot') || name.includes('vase') || name.includes('clay')) {
+        child.material = travertineMaterial;
         return;
       }
 
-      // ── 5. Wooden Vanity Base / Cabinets ──
+      // ── G. Foliage (Plant Leaves) ──
+      if (name.includes('leaf') || name.includes('plant') || name.includes('monstera')) {
+        child.material = leafMaterial;
+        return;
+      }
+
+      // ── H. Left Wall, Right Wall, Back Wall, Floor Base -> Plaster Wall Texture ──
+      if (
+        name.includes('left_wall') ||
+        name.includes('right_wall') ||
+        name.includes('back_wall') ||
+        name.includes('floor_base') ||
+        name.includes('floorbase') ||
+        (name.includes('wall') && !name.includes('tile'))
+      ) {
+        child.material = plasterMaterial;
+        return;
+      }
+
+      // ── I. Vanity Base / Wood Details ──
       if (name.includes('vanity') || name.includes('cabinet') || name.includes('wood')) {
         child.material = new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color('#E3DCCF'), // Light warm clay/cashmere wood
-          roughness: 0.6,
+          color: new THREE.Color('#E3DCCF'),
+          roughness: 0.65,
           metalness: 0.0
         });
         return;
       }
 
-      // ── 6. Green Leaves (Indoor Plants) ──
-      if (name.includes('leaf') || name.includes('plant') || name.includes('monstera')) {
-        child.material = new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color('#4E5A44'), // Editorial organic sage green
-          roughness: 0.4,
-          metalness: 0.0,
-          transmission: 0.35, // Allows light to glow through backlit leaves
-          thickness: 0.1,
-          side: THREE.DoubleSide
-        });
-        return;
-      }
-
-      // ── 7. Plant Pot ──
-      if (name.includes('pot') || name.includes('clay')) {
-        child.material = new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color('#D3CBBF'), // Textured warm stone plaster
-          roughness: 0.9,
-          metalness: 0.0
-        });
-        return;
-      }
-
-      // ── 8. Default Walls & Floors (Matte Plaster Backdrop) ──
-      child.material = new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color('#E8E3DA'), // Soft plaster warm cream
-        roughness: 0.85,
-        metalness: 0.0
-      });
+      // Default fallback (Plaster Wall)
+      child.material = plasterMaterial;
     });
-  }, [scene]);
+  }, [scene, wallDiff, wallNor, wallRough, potDiff, potNor, porcDiff, porcNor, porcRough, leafDiff, leafNor, leafRough]);
 
-  // Render the scene rotated properly
   return <primitive object={scene} rotation={[0, Math.PI / 2, 0]} />;
 }
 
-// Preload the model asset
 useGLTF.preload('/bathroom.glb');
