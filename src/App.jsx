@@ -184,7 +184,7 @@ export default function App() {
 
   // ── Capture and Open Export Modal ──
   const handleExportTrigger = () => {
-    const canvas = document.getElementById('webgl-canvas');
+    const canvas = document.querySelector('#webgl-canvas canvas') || document.querySelector('canvas');
     if (canvas) {
       const dataUrl = canvas.toDataURL('image/png');
       setCapturedScreenshot(dataUrl);
@@ -553,7 +553,7 @@ export default function App() {
 
       {/* ── Print Spec Sheet Printable Template ── */}
       {capturedScreenshot && (
-        <div id="print-spec-sheet">
+        <div id="print-spec-sheet" style={{ display: 'none' }}>
           <div style={{
             display: 'flex',
             justifyContent: 'space-between',
