@@ -61,22 +61,42 @@ function CinematicIntro({ isLoaded, controlsRef }) {
 }
 
 // ── Method A: Real-Time Debug Camera Position Logger ──
-function DebugLogger({ controlsRef }) {
+function DebugLogger({ controlsRef, onUserInteract }) {
   const { camera } = useThree();
 
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
 
+    let isInteracting = false;
+    
+    const handleStart = () => {
+      isInteracting = true;
+    };
+    
+    const handleEnd = () => {
+      isInteracting = false;
+    };
+
     const handleChange = () => {
       console.log(
         `POS: [${camera.position.x.toFixed(2)}, ${camera.position.y.toFixed(2)}, ${camera.position.z.toFixed(2)}] | TGT: [${controls.target.x.toFixed(2)}, ${controls.target.y.toFixed(2)}, ${controls.target.z.toFixed(2)}]`
       );
+      if (isInteracting && onUserInteract) {
+        onUserInteract();
+      }
     };
 
+    controls.addEventListener('start', handleStart);
+    controls.addEventListener('end', handleEnd);
     controls.addEventListener('change', handleChange);
-    return () => controls.removeEventListener('change', handleChange);
-  }, [controlsRef, camera]);
+    
+    return () => {
+      controls.removeEventListener('start', handleStart);
+      controls.removeEventListener('end', handleEnd);
+      controls.removeEventListener('change', handleChange);
+    };
+  }, [controlsRef, camera, onUserInteract]);
 
   return null;
 }
@@ -100,7 +120,63 @@ export default function App() {
     layout: 'grid',
     textureSet: 'brown',
   });
+  const [activePreset, setActivePreset] = useState('Panoramic');
   const controlsRef = useRef(null);
+
+  const presets = [
+    {
+      name: 'Panoramic',
+      pos: [5.64, 2.61, -4.86],
+      lookAt: [0.05, 0.85, -0.02]
+    },
+    {
+      name: 'Wall Spec',
+      pos: [3.16, 2.22, -1.95],
+      lookAt: [-1.48, 1.48, 0.52]
+    },
+    {
+      name: 'Floor Spec',
+      pos: [4.82, 1.95, -3.88],
+      lookAt: [0.22, 0.38, -0.22]
+    },
+    {
+      name: 'Vanity Spec',
+      pos: [3.12, 1.82, -4.12],
+      lookAt: [-0.82, 1.22, -0.92]
+    }
+  ];
+
+  const animateCamera = (preset) => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    const camera = controls.object;
+
+    // Temporarily lock OrbitControls to prevent collision during animation
+    controls.enabled = false;
+    setActivePreset(preset.name);
+
+    gsap.to(camera.position, {
+      x: preset.pos[0],
+      y: preset.pos[1],
+      z: preset.pos[2],
+      duration: 1.8,
+      ease: 'power3.inOut'
+    });
+
+    gsap.to(controls.target, {
+      x: preset.lookAt[0],
+      y: preset.lookAt[1],
+      z: preset.lookAt[2],
+      duration: 1.8,
+      ease: 'power3.inOut',
+      onUpdate: () => {
+        controls.update();
+      },
+      onComplete: () => {
+        controls.enabled = true;
+      }
+    });
+  };
 
   const handleLoaderComplete = () => {
     setIsLoaded(true);
@@ -187,6 +263,54 @@ export default function App() {
         </div>
       )}
 
+      {/* Floating Top Center Cinematic Camera Presets Panel */}
+      {isLoaded && (
+        <div style={{
+          position: 'absolute',
+          top: '24px',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 10,
+          background: isNightMode ? 'rgba(20, 20, 21, 0.65)' : 'rgba(253, 251, 247, 0.65)',
+          backdropFilter: 'blur(20px) saturate(160%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+          border: isNightMode ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(197, 160, 89, 0.15)',
+          borderRadius: '100px',
+          padding: '4px 6px',
+          display: 'flex',
+          gap: '4px',
+          boxShadow: isNightMode ? '0 10px 40px rgba(0,0,0,0.5)' : '0 10px 40px rgba(197, 160, 89, 0.06)',
+          transition: 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
+        }}>
+          {presets.map((preset) => {
+            const active = activePreset === preset.name;
+            return (
+              <button
+                key={preset.name}
+                onClick={() => animateCamera(preset)}
+                style={{
+                  background: active ? '#C5A059' : 'transparent',
+                  color: active ? (isNightMode ? '#101011' : '#FAF8F5') : (isNightMode ? 'rgba(255, 255, 255, 0.45)' : 'rgba(10, 10, 10, 0.45)'),
+                  border: 'none',
+                  borderRadius: '100px',
+                  padding: '9px 18px',
+                  fontFamily: '"Outfit", sans-serif',
+                  fontSize: '10px',
+                  fontWeight: '600',
+                  letterSpacing: '0.12em',
+                  textTransform: 'uppercase',
+                  cursor: 'pointer',
+                  transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+                  outline: 'none',
+                }}
+              >
+                {preset.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Tile Configurator Panel */}
       {isLoaded && (
         <TileConfigurator
@@ -264,7 +388,7 @@ export default function App() {
         <CinematicIntro isLoaded={isLoaded} controlsRef={controlsRef} />
 
         {/* Real-time console camera debugger */}
-        <DebugLogger controlsRef={controlsRef} />
+        <DebugLogger controlsRef={controlsRef} onUserInteract={() => setActivePreset(null)} />
 
         {/* Orbit controls with dampened momentum for a luxury, fluid feel */}
         <OrbitControls
