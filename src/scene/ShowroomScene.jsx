@@ -76,15 +76,16 @@ export default function ShowroomScene() {
       normalScale: new THREE.Vector2(0.8, 0.8) // Tactile porous stone relief
     });
 
-    // High-Gloss Procedural 3D White Marble Material (Tub, Toilet, Washbasin)
-    // Completely immune to UV stretching since it generates 3D volumetric noise veins in local coordinates!
+    // Premium Satin-Glaze Procedural 3D White Marble Material (Tub, Toilet, Washbasin)
+    // We use a high-fidelity satin-matte base to make the procedural veins clearly visible,
+    // and soft, quiet reflections to prevent harsh, distorted environment reflections from looking like stripes!
     const porcelainMaterial = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#FFFFFF'),
-      roughness: 0.05,
+      roughness: 0.18,          // Soft satin-matte base prevents reflection washouts
       metalness: 0.0,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.02,
-      envMapIntensity: 1.8
+      clearcoat: 0.3,           // Subtle, highly realistic luxury glaze
+      clearcoatRoughness: 0.1,  // Softens mirror reflections
+      envMapIntensity: 0.5      // Quieter reflections prevent harsh dark banding
     });
 
     // CRITICAL: Force a unique WebGL program cache key so Three.js compiles this as a separate program.
