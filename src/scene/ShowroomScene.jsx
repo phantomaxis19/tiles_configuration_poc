@@ -242,14 +242,14 @@ export default function ShowroomScene() {
 
     // Warm Emissive LED Architectural Strip Material (Translucent Frosted Lens Cover + Emissive Core)
     const luminousStripMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#FFEBD1'),    // Frosted architectural glass lens
+      color: new THREE.Color('#FFC58D'),    // Frosted warm light orange lens cover
       transparent: true,
-      opacity: 0.75,                        // Translucent frosted glass look
-      roughness: 0.15,
+      opacity: 0.8,                         // Frosted diffuser cover
+      roughness: 0.2,
       metalness: 0.0,
-      emissive: new THREE.Color('#FFE6C2'), // Warm luxury champagne-amber glow (approx 2700K)
-      emissiveIntensity: 4.0,               // Vivid backlight bloom
-      toneMapped: false                     // Prevents color clamping, enabling HDR glow
+      emissive: new THREE.Color('#FF952B'), // Rich saturated warm orange-amber (prevents overexposure color washout)
+      emissiveIntensity: 6.0,               // High intensity backlight glow
+      toneMapped: false                     // Enables rich HDR bloom
     });
 
     scene.traverse((child) => {
