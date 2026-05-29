@@ -1,51 +1,59 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { OrbitControls, Environment } from '@react-three/drei';
+import * as THREE from 'three';
 import gsap from 'gsap';
 import Loader from './components/Loader.jsx';
 import ShowroomScene from './scene/ShowroomScene.jsx';
 
-// ── Cinematic Intro Camera Controller ──
 function CinematicIntro({ isLoaded, controlsRef }) {
   const { camera } = useThree();
+  const animatingRef = useRef(false);
+  
+  // Collinear starting and target positions
+  const startPos = new THREE.Vector3(7.88, 3.31, -6.80);
+  const endPos = new THREE.Vector3(5.64, 2.61, -4.86);
+  const targetVal = new THREE.Vector3(0.05, 0.85, -0.02);
 
   useEffect(() => {
-    if (isLoaded && controlsRef.current) {
-      // 1. Disable user controls during the opening animation to prevent glitches
-      controlsRef.current.enabled = false;
-
-      // 2. Set far panoramic starting point (sweeping wide angle)
-      camera.position.set(7.88, 3.31, -6.80);
-      controlsRef.current.target.set(0.05, 0.85, -0.02);
-      controlsRef.current.update();
-
-      // 3. GSAP Cinematic camera glide (Tuned for extremely smooth deceleration)
-      gsap.to(camera.position, {
-        x: 5.64,
-        y: 2.61,
-        z: -4.86,
-        duration: 3.2,
-        ease: 'power3.out', // Smooth single-direction deceleration
-        onUpdate: () => {
-          controlsRef.current.update();
-        },
-        onComplete: () => {
-          // 4. Re-enable OrbitControls when fly-in completes
-          controlsRef.current.enabled = true;
-          console.log("Cinematic intro completed. OrbitControls engaged.");
-        }
-      });
-
-      // 5. Keep target static during dolly zoom to ensure a pristine linear track
-      gsap.to(controlsRef.current.target, {
-        x: 0.05,
-        y: 0.85,
-        z: -0.02,
-        duration: 3.2,
-        ease: 'power3.out'
-      });
+    if (isLoaded) {
+      // 1. Instantly set camera to the far panoramic start position
+      camera.position.copy(startPos);
+      if (controlsRef.current) {
+        controlsRef.current.target.copy(targetVal);
+        controlsRef.current.enabled = false; // Lock OrbitControls during the cinematic transition
+        controlsRef.current.update();
+      }
+      animatingRef.current = true;
     }
   }, [isLoaded, camera, controlsRef]);
+
+  useFrame((state, delta) => {
+    if (!animatingRef.current || !controlsRef.current) return;
+
+    // 2. Hardware-accelerated, frame-rate independent dampening (smooth organic landing)
+    // We damp X, Y, Z based on delta-time to guarantee identical speed across 60Hz, 90Hz, and 120Hz screens
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, endPos.x, 2.8, delta);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, endPos.y, 2.8, delta);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, endPos.z, 2.8, delta);
+
+    controlsRef.current.target.x = THREE.MathUtils.damp(controlsRef.current.target.x, targetVal.x, 2.8, delta);
+    controlsRef.current.target.y = THREE.MathUtils.damp(controlsRef.current.target.y, targetVal.y, 2.8, delta);
+    controlsRef.current.target.z = THREE.MathUtils.damp(controlsRef.current.target.z, targetVal.z, 2.8, delta);
+
+    controlsRef.current.update();
+
+    // 3. Check distance to final target. Once close, lock position and hand controls back to user.
+    const dist = camera.position.distanceTo(endPos);
+    if (dist < 0.015) {
+      camera.position.copy(endPos);
+      controlsRef.current.target.copy(targetVal);
+      controlsRef.current.enabled = true;
+      controlsRef.current.update();
+      animatingRef.current = false;
+      console.log("Cinematic intro completed. OrbitControls engaged smoothly.");
+    }
+  });
 
   return null;
 }
