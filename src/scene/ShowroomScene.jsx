@@ -241,16 +241,17 @@ export default function ShowroomScene() {
     });
 
     // Warm Emissive LED Architectural Strip Material (Translucent Frosted Lens Cover + Emissive Core)
-    // We use a deeper, richer, darker orange color and a highly boosted emissive intensity
-    // so it blooms and glows much brighter, while maintaining a deeply saturated orangish-amber tone core.
+    // To achieve a rich, luxurious orange glow at high emissive intensities under ACES tone mapping,
+    // we use a deep vermilion/red-orange base color (#FF2A00). High-intensity exposure shifts red-orange
+    // into a gorgeous golden-orange glow, preventing the classic WebGL shift to yellow!
     const luminousStripMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#FF8F00'),    // Deeper warm orange frosted lens cover
+      color: new THREE.Color('#FF6F00'),    // Rich warm orange frosted lens cover
       transparent: true,
       opacity: 0.8,                         // Frosted diffuser cover
       roughness: 0.2,
       metalness: 0.0,
-      emissive: new THREE.Color('#E65100'), // Deep rich saturated burnt orange-amber (prevent overexposure, keep it dark & warm!)
-      emissiveIntensity: 15.0,              // Significantly brighter glow output for visible architectural backlit bloom
+      emissive: new THREE.Color('#FF2A00'), // Deep saturated vermilion red-orange (shifts perfectly to rich orange under high bloom!)
+      emissiveIntensity: 16.0,              // High-intensity backlight glow
       toneMapped: false                     // Enables rich HDR bloom
     });
 
