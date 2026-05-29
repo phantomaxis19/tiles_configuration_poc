@@ -413,16 +413,16 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
         child.material = floorTileMaterial;
         return;
       }
-      if (has('left_wall_tile')) {
-        child.material = leftWallTileMaterial;
-        return;
-      }
       if (has('back_left_wall_tile')) {
         child.material = backLeftWallTileMaterial;
         return;
       }
       if (has('back_right_wall_tile')) {
         child.material = backRightWallTileMaterial;
+        return;
+      }
+      if (has('left_wall_tile')) {
+        child.material = leftWallTileMaterial;
         return;
       }
       // Fallback matching for generalized tiles
