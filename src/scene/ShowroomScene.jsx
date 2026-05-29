@@ -86,11 +86,11 @@ function CADGuidelines({ wallTileConfig, floorTileConfig }) {
           (g.start[2] + g.end[2]) / 2
         ];
 
-        // Create crossbar ticks (0.12m total length, 0.06m on each side of the point)
+        // Create crossbar ticks (0.24m total length, 0.12m on each side of the point)
         const createTickGeo = (point) => {
           const s = [...point];
           const e = [...point];
-          const offset = 0.06;
+          const offset = 0.12;
           
           if (g.crossDir === 'x') {
             s[0] -= offset;
@@ -115,15 +115,15 @@ function CADGuidelines({ wallTileConfig, floorTileConfig }) {
           <group key={idx}>
             {/* Main dashed guide line */}
             <line geometry={lineGeo}>
-              <lineBasicMaterial color={g.color} opacity={0.55} transparent depthWrite={false} />
+              <lineBasicMaterial color={g.color} depthTest={false} depthWrite={false} />
             </line>
 
             {/* Perpendicular ticks at ends */}
             <line geometry={startTickGeo}>
-              <lineBasicMaterial color={g.color} opacity={0.75} transparent depthWrite={false} />
+              <lineBasicMaterial color={g.color} depthTest={false} depthWrite={false} />
             </line>
             <line geometry={endTickGeo}>
-              <lineBasicMaterial color={g.color} opacity={0.75} transparent depthWrite={false} />
+              <lineBasicMaterial color={g.color} depthTest={false} depthWrite={false} />
             </line>
 
             {/* Floating Glassmorphic Spec Tag */}
