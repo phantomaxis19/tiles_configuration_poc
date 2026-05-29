@@ -1,8 +1,180 @@
 import React, { useLayoutEffect, useRef, useMemo } from 'react';
-import { useGLTF, useTexture } from '@react-three/drei';
+import { useGLTF, useTexture, Html } from '@react-three/drei';
 import * as THREE from 'three';
 
-export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileConfig }) {
+// ── Live CAD Guideline Dimension Overlay Component ──
+function CADGuidelines({ wallTileConfig, floorTileConfig }) {
+  // Format active tile sizes dynamically to display on the guidelines
+  const wallTileStr = `${Math.round(wallTileConfig.tileWidth * 1000)}×${Math.round(wallTileConfig.tileHeight * 1000)} mm`;
+  const floorTileStr = `${Math.round(floorTileConfig.tileWidth * 1000)}×${Math.round(floorTileConfig.tileHeight * 1000)} mm`;
+
+  const guidelines = useMemo(() => {
+    return [
+      // ── Floor Bounding Dimensions ──
+      {
+        start: [-1.5, 0.10, 1.8],
+        end: [1.5, 0.10, 1.8],
+        dir: 'x',
+        crossDir: 'z',
+        label: '3.00 m (Floor Width)',
+        subLabel: `Tiles: ${floorTileStr}`,
+        color: '#C5A059'
+      },
+      {
+        start: [1.55, 0.10, -1.75],
+        end: [1.55, 0.10, 1.75],
+        dir: 'z',
+        crossDir: 'x',
+        label: '3.50 m (Floor Depth)',
+        subLabel: `Tiles: ${floorTileStr}`,
+        color: '#C5A059'
+      },
+      // ── Left Wall Dimensions ──
+      {
+        start: [-1.47, 0.12, -0.25],
+        end: [-1.47, 0.12, 1.75],
+        dir: 'z',
+        crossDir: 'x',
+        label: '2.00 m (Left Wall)',
+        subLabel: `Tiles: ${wallTileStr}`,
+        color: '#C5A059'
+      },
+      {
+        start: [-1.47, 0.09, 1.76],
+        end: [-1.47, 2.875, 1.76],
+        dir: 'y',
+        crossDir: 'x',
+        label: '2.78 m (Wall Height)',
+        color: '#C5A059'
+      },
+      // ── Back Left Wall Dimensions ──
+      {
+        start: [-1.485, 0.12, -0.22],
+        end: [-0.485, 0.12, -0.22],
+        dir: 'x',
+        crossDir: 'z',
+        label: '1.00 m (Back-Left Wall)',
+        subLabel: `Tiles: ${wallTileStr}`,
+        color: '#C5A059'
+      },
+      // ── Back Right Wall Dimensions ──
+      {
+        start: [-0.47, 0.12, -1.75],
+        end: [-0.47, 0.12, -0.25],
+        dir: 'z',
+        crossDir: 'x',
+        label: '1.50 m (Back-Right Wall)',
+        subLabel: `Tiles: ${wallTileStr}`,
+        color: '#C5A059'
+      }
+    ];
+  }, [wallTileStr, floorTileStr]);
+
+  return (
+    <group>
+      {guidelines.map((g, idx) => {
+        // Create points for the main CAD dimension line
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(...g.start),
+          new THREE.Vector3(...g.end)
+        ]);
+
+        // Compute the line midpoint
+        const mid = [
+          (g.start[0] + g.end[0]) / 2,
+          (g.start[1] + g.end[1]) / 2,
+          (g.start[2] + g.end[2]) / 2
+        ];
+
+        // Create crossbar ticks (0.12m total length, 0.06m on each side of the point)
+        const createTickGeo = (point) => {
+          const s = [...point];
+          const e = [...point];
+          const offset = 0.06;
+          
+          if (g.crossDir === 'x') {
+            s[0] -= offset;
+            e[0] += offset;
+          } else if (g.crossDir === 'z') {
+            s[2] -= offset;
+            e[2] += offset;
+          } else {
+            s[0] -= offset;
+            e[0] += offset;
+          }
+          return new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(...s),
+            new THREE.Vector3(...e)
+          ]);
+        };
+
+        const startTickGeo = createTickGeo(g.start);
+        const endTickGeo = createTickGeo(g.end);
+
+        return (
+          <group key={idx}>
+            {/* Main dashed guide line */}
+            <line geometry={lineGeo}>
+              <lineBasicMaterial color={g.color} opacity={0.55} transparent depthWrite={false} />
+            </line>
+
+            {/* Perpendicular ticks at ends */}
+            <line geometry={startTickGeo}>
+              <lineBasicMaterial color={g.color} opacity={0.75} transparent depthWrite={false} />
+            </line>
+            <line geometry={endTickGeo}>
+              <lineBasicMaterial color={g.color} opacity={0.75} transparent depthWrite={false} />
+            </line>
+
+            {/* Floating Glassmorphic Spec Tag */}
+            <Html position={mid} center distanceFactor={5.5}>
+              <div style={{
+                fontFamily: '"Outfit", sans-serif',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                background: 'rgba(24, 21, 18, 0.90)',
+                backdropFilter: 'blur(10px)',
+                WebkitBackdropFilter: 'blur(10px)',
+                border: '1px solid rgba(197, 160, 89, 0.38)',
+                borderRadius: '6px',
+                padding: '4px 8px',
+                boxShadow: '0 6px 20px rgba(0, 0, 0, 0.4)',
+                pointerEvents: 'none',
+                userSelect: 'none',
+                textAlign: 'center',
+                whiteSpace: 'nowrap'
+              }}>
+                <span style={{
+                  fontSize: '9px',
+                  fontWeight: 700,
+                  color: '#C5A059',
+                  letterSpacing: '0.05em',
+                  textTransform: 'uppercase'
+                }}>
+                  {g.label}
+                </span>
+                {g.subLabel && (
+                  <span style={{
+                    fontSize: '7px',
+                    fontWeight: 500,
+                    color: 'rgba(255, 255, 255, 0.55)',
+                    marginTop: '2px',
+                    letterSpacing: '0.02em'
+                  }}>
+                    {g.subLabel}
+                  </span>
+                )}
+              </div>
+            </Html>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileConfig, showDimensions }) {
   // ── 1. Load the Bathroom GLB Mesh ──
   const { scene } = useGLTF('/bathroom.glb');
 
@@ -514,7 +686,17 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
     });
   }, [scene, wallDiff, wallNor, wallRough, potDiff, potNor, porcDiff, porcNor, porcRough, leafDiff, leafNor, leafRough, isNightMode, textureSets, wallTileConfig.textureLeft, wallTileConfig.textureBackLeft, wallTileConfig.textureBackRight, floorTileConfig.textureSet]);
 
-  return <primitive object={scene} rotation={[0, Math.PI / 2, 0]} />;
+  return (
+    <group rotation={[0, Math.PI / 2, 0]}>
+      <primitive object={scene} />
+      {showDimensions && (
+        <CADGuidelines 
+          wallTileConfig={wallTileConfig} 
+          floorTileConfig={floorTileConfig} 
+        />
+      )}
+    </group>
+  );
 }
 
 useGLTF.preload('/bathroom.glb');

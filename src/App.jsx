@@ -125,6 +125,7 @@ export default function App() {
   const [activePreset, setActivePreset] = useState('Panoramic');
   const [showExportModal, setShowExportModal] = useState(false);
   const [capturedScreenshot, setCapturedScreenshot] = useState(null);
+  const [showDimensions, setShowDimensions] = useState(false);
   
   const controlsRef = useRef(null);
 
@@ -225,6 +226,44 @@ export default function App() {
       
       {/* Typographic Luxury Loader Overlay */}
       <Loader onComplete={handleLoaderComplete} />
+
+      {/* Floating Dynamic CAD Bounding Measurement Ruler Button */}
+      {isLoaded && (
+        <button
+          onClick={() => setShowDimensions(!showDimensions)}
+          style={{
+            position: 'absolute',
+            top: '24px',
+            right: '240px',
+            zIndex: 10,
+            width: '42px',
+            height: '42px',
+            borderRadius: '50%',
+            background: showDimensions 
+              ? '#C5A059' 
+              : (isNightMode ? 'rgba(20, 20, 21, 0.65)' : 'rgba(253, 251, 247, 0.65)'),
+            backdropFilter: 'blur(20px) saturate(160%)',
+            WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+            border: isNightMode ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(197, 160, 89, 0.15)',
+            color: showDimensions
+              ? '#FAF8F5'
+              : (isNightMode ? 'rgba(255, 255, 255, 0.85)' : '#2C2520'),
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: isNightMode ? '0 10px 40px rgba(0,0,0,0.5)' : '0 10px 40px rgba(197, 160, 89, 0.06)',
+            transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+            outline: 'none',
+          }}
+          title="Toggle live CAD dimension guidelines"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21.3 8.7L8.7 21.3c-1 1-2.5 1-3.4 0l-2.6-2.6c-1-1-1-2.5 0-3.4L15.3 2.7c1-1 2.5-1 3.4 0l2.6 2.6c1 1 1 2.5 0 3.4z"/>
+            <path d="m9.8 6.6 1.4 1.4m-2.8 2.8 1.4 1.4m-2.8 2.8 1.4 1.4m-2.8 2.8 1.4 1.4"/>
+          </svg>
+        </button>
+      )}
 
       {/* Floating Glassmorphic Mode Toggle UI */}
       {isLoaded && (
@@ -775,6 +814,7 @@ export default function App() {
           isNightMode={isNightMode} 
           wallTileConfig={wallTileConfig} 
           floorTileConfig={floorTileConfig} 
+          showDimensions={showDimensions}
         />
 
         <EffectComposer multisampling={8}>
