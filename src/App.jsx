@@ -182,18 +182,18 @@ export default function App() {
         <color attach="background" args={[isNightMode ? '#101011' : '#FAF8F5']} />
 
         {/* Soft, photorealistic ambient lighting (Dynamic for Day/Night) */}
-        {/* Night: low warm amber-orange ambient simulating light scattered from the glowing strips */}
+        {/* Night: low warm peach-amber ambient simulating light scattered from the glowing strips */}
         <ambientLight 
-          intensity={isNightMode ? 0.06 : 0.5} 
-          color={isNightMode ? '#FF500D' : '#FFFFFF'} 
+          intensity={isNightMode ? 0.15 : 0.5} 
+          color={isNightMode ? '#FF8844' : '#FFFFFF'} 
         />
         
         {/* Soft key-light for architectural shadow depth (Dynamic for Day/Night) */}
-        {/* Night: warm candlelit gold/orange key light for premium highlights on marble and brass */}
+        {/* Night: luxurious champagne-gold key light to showcase clean white marble and brass details */}
         <directionalLight
-          position={isNightMode ? [-4, 5, -4] : [4, 6, 4]}
-          intensity={isNightMode ? 0.12 : 1.0}
-          color={isNightMode ? '#FFA43B' : '#FFFFFF'}
+          position={isNightMode ? [5, 5, 2] : [4, 6, 4]}
+          intensity={isNightMode ? 0.4 : 1.0}
+          color={isNightMode ? '#FFE0B5' : '#FFFFFF'}
           castShadow
           shadow-mapSize={[1024, 1024]}
           shadow-bias={-0.0001}

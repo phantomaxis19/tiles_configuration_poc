@@ -194,19 +194,19 @@ export default function ShowroomScene({ isNightMode }) {
       envMapIntensity: 0.8 * envScale // Reduced environment reflection intensity for balanced high-contrast lighting
     });
 
-    // Premium Realistic Tint Glass (Visible, highly reflective, refractive)
+    // Premium Realistic Tint Glass (Visible, highly reflective, clearcoat)
+    // We use standard transparency with depthWrite: false to completely bypass 
+    // WebGL depth-buffer sorting bugs that clip background glowing LED strips and bloom!
     const luxuryGlassMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#DFE6E8'), // Luxury soft architectural grey-blue tint
+      color: new THREE.Color('#EAF0F2'), // Luxury soft architectural clean grey-blue tint
       transparent: true,
-      opacity: 0.25,             // Fully visible sheet boundary
-      roughness: 0.08,           // Tiny surface micro-scatters
-      metalness: 0.1,            // Sleek specular reflection base
-      transmission: 0.6,         // Less transparent, gorgeous volumetric density
-      thickness: 1.2,            // Volumetric refraction thickness
-      ior: 1.52,                 // Index of refraction matching crown glass
-      clearcoat: 1.0,            // Mirror front specular highlights
-      clearcoatRoughness: 0.03,
-      envMapIntensity: 1.2 * envScale // Reduced environment intensity prevents glass reflection overlay washouts
+      opacity: 0.15,             // Beautiful soft architectural glass visibility
+      depthWrite: false,         // CRITICAL: prevents glass from clipping background glowing strips/bloom!
+      roughness: 0.02,           // Polished clean glass surface
+      metalness: 0.1,            // Sleek mirror reflections
+      clearcoat: 1.0,            // Double-paned mirror reflection depth
+      clearcoatRoughness: 0.01,
+      envMapIntensity: 1.2 * envScale
     });
 
     // Perfect Mirror Material
@@ -246,8 +246,6 @@ export default function ShowroomScene({ isNightMode }) {
     // into a gorgeous golden-orange glow, preventing the classic WebGL shift to yellow!
     const luminousStripMaterial = new THREE.MeshPhysicalMaterial({
       color: isNightMode ? new THREE.Color('#FF6F00') : new THREE.Color('#EAE6DF'), // Rich orange when glowing, frosted cover when off
-      transparent: true,
-      opacity: 0.8,                         // Frosted diffuser cover
       roughness: 0.2,
       metalness: 0.0,
       emissive: new THREE.Color('#FF2A00'), // Deep saturated vermilion red-orange (shifts perfectly to rich orange under high bloom!)
