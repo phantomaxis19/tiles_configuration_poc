@@ -47,6 +47,7 @@ function CinematicIntro({ isLoaded, controlsRef }) {
       if (controlsRef.current) {
         controlsRef.current.target.copy(targetVal);
         controlsRef.current.enabled = false;
+        controlsRef.current.enableDamping = false; // Disable damping temporarily to prevent conflicts
         controlsRef.current.update();
       }
       animatingRef.current = true;
@@ -71,6 +72,7 @@ function CinematicIntro({ isLoaded, controlsRef }) {
       camera.position.copy(endPos);
       controlsRef.current.target.copy(targetVal);
       controlsRef.current.enabled = true;
+      controlsRef.current.enableDamping = true; // Re-enable damping for smooth orbit operations
       controlsRef.current.update();
       animatingRef.current = false;
       console.log("Cinematic intro completed. OrbitControls engaged smoothly.");
@@ -144,6 +146,7 @@ function DebugLogger({ controlsRef, onUserInteract }) {
 
 export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
+  const [loaderVisible, setLoaderVisible] = useState(true);
   const [isNightMode, setIsNightMode] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 600);
   const [isTablet, setIsTablet] = useState(window.innerWidth >= 600 && window.innerWidth < 960);
@@ -156,6 +159,15 @@ export default function App() {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  useEffect(() => {
+    if (isLoaded) {
+      const timer = setTimeout(() => {
+        setLoaderVisible(false);
+      }, 3000); // 3 seconds matches the GSAP luxury lift transition timeline perfectly
+      return () => clearTimeout(timer);
+    }
+  }, [isLoaded]);
   
   const [wallTileConfig, setWallTileConfig] = useState({
     tileWidth: 0.6,
@@ -214,6 +226,7 @@ export default function App() {
     const camera = controls.object;
 
     controls.enabled = false;
+    controls.enableDamping = false; // Disable damping temporarily during cinematic sweep to prevent conflict stutters
     setActivePreset(preset.name);
 
     // Calculate responsive camera position vector on portrait screens (aspect < 1.0)
@@ -252,6 +265,8 @@ export default function App() {
       },
       onComplete: () => {
         controls.enabled = true;
+        controls.enableDamping = true; // Re-enable dampings for smooth interactive orbit rotation
+        controls.update();
       }
     });
   };
@@ -298,7 +313,7 @@ export default function App() {
     <div style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden' }}>
       
       {/* Typographic Luxury Loader Overlay */}
-      <Loader onComplete={handleLoaderComplete} />
+      {loaderVisible && <Loader onComplete={handleLoaderComplete} />}
 
       {/* Floating Dynamic CAD Bounding Measurement Ruler Button */}
       {isLoaded && (
