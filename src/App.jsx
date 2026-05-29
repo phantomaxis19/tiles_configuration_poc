@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { OrbitControls, Environment } from '@react-three/drei';
+import { EffectComposer, Bloom } from '@react-three/postprocessing';
+import { BlendFunction } from 'postprocessing';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import Loader from './components/Loader.jsx';
@@ -181,15 +183,17 @@ export default function App() {
         <color attach="background" args={[isNightMode ? '#101011' : '#FAF8F5']} />
 
         {/* Soft, photorealistic ambient lighting (Dynamic for Day/Night) */}
+        {/* Night: near-zero so emissive strips are the ONLY visible light source */}
         <ambientLight 
-          intensity={isNightMode ? 0.03 : 0.5} 
+          intensity={isNightMode ? 0.01 : 0.5} 
           color={isNightMode ? '#FFE6C2' : '#FFFFFF'} 
         />
         
         {/* Soft key-light for architectural shadow depth (Dynamic for Day/Night) */}
+        {/* Night: almost killed — strips must dominate */}
         <directionalLight
           position={isNightMode ? [-4, 5, -4] : [4, 6, 4]}
-          intensity={isNightMode ? 0.08 : 1.0}
+          intensity={isNightMode ? 0.04 : 1.0}
           color={isNightMode ? '#A2B5CD' : '#FFFFFF'}
           castShadow
           shadow-mapSize={[1024, 1024]}
@@ -208,6 +212,28 @@ export default function App() {
 
         {/* The Bathroom room structure and baseline materials */}
         <ShowroomScene isNightMode={isNightMode} />
+
+        {/*
+          Bloom post-processing — ONLY active in night mode.
+          luminousThreshold: only pixels whose luminance exceeds this value bloom.
+            We set it low (0.15) so the strips (emissiveIntensity=16, toneMapped=false)
+            absolutely blow past the threshold and bloom aggressively.
+          luminousSmoothing: soft gradient at the threshold edge for a natural halo.
+          intensity: overall bloom multiplier. High enough to create a dramatic
+            orange corona around each strip.
+          blendFunction: SCREEN preserves colour purity — orange stays orange,
+            not white-washed.
+        */}
+        {isNightMode && (
+          <EffectComposer>
+            <Bloom
+              luminanceThreshold={0.15}
+              luminanceSmoothing={0.9}
+              intensity={2.8}
+              blendFunction={BlendFunction.SCREEN}
+            />
+          </EffectComposer>
+        )}
 
         {/* Cinematic camera controller animation */}
         <CinematicIntro isLoaded={isLoaded} controlsRef={controlsRef} />

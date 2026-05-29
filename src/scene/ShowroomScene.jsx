@@ -301,13 +301,14 @@ export default function ShowroomScene({ isNightMode }) {
       }
 
       // ── C. Bathtub, Toilet Body & Seat, Wash Basin -> Procedural White Marble / Porcelain ──
-      // Explicit node-name exact matches first (most reliable), then substring fallbacks.
-      // Parent-name check handles the multi-primitive Group case (tub org → 3 child meshes).
+      // Exact mesh-name matches for single-primitive nodes (fastest path).
+      // has() parent-name fallback catches multi-primitive Group children (seat=2 prims, tub org=3 prims)
+      // whose Three.js auto-names (e.g. "Plane.015_0") never match substring checks on child.name alone.
       if (
-        name === 'body'      || name === 'washbasin' || name === 'seat'   ||
-        name === 'tub org'   || name === 'tub_org'   ||
-        has('toilet')        || has('tub')           || has('wash')       ||
-        has('basin')         || has('sink')
+        name === 'body'   || name === 'washbasin' || name === 'seat' ||
+        name === 'tub org' || name === 'tub_org'  ||
+        has('toilet') || has('tub')   || has('wash') ||
+        has('basin')  || has('sink')  || has('seat') || has('body')
       ) {
         child.material = porcelainMaterial;
         return;
