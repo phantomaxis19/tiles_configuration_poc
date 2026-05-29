@@ -43,8 +43,10 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
     '/textures/tile_mosaic_rough.webp'
   ]);
 
-  // Refs to hold compiled shader uniforms for wall and floor tiles reactively
-  const wallUniformsRef = useRef(null);
+  // Refs to hold compiled shader uniforms for wall sides and floor tiles reactively
+  const wallLeftUniformsRef = useRef(null);
+  const wallBackLeftUniformsRef = useRef(null);
+  const wallBackRightUniformsRef = useRef(null);
   const floorUniformsRef = useRef(null);
 
   // Memoize texture sets for quick lookup
@@ -91,12 +93,14 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
 
   // ── 3b. Reactively update tile shader uniforms when configs change ──
   useLayoutEffect(() => {
-    if (!wallUniformsRef.current) return;
-    const u = wallUniformsRef.current;
-    u.uTileSize.value.set(wallTileConfig.tileWidth, wallTileConfig.tileHeight);
-    u.uGroutWidth.value = wallTileConfig.groutWidth;
-    u.uGroutColor.value.set(wallTileConfig.groutColor[0], wallTileConfig.groutColor[1], wallTileConfig.groutColor[2]);
-    u.uTileOffset.value = wallTileConfig.layout === 'brick' ? 0.5 : 0.0;
+    [wallLeftUniformsRef, wallBackLeftUniformsRef, wallBackRightUniformsRef].forEach((ref) => {
+      if (!ref.current) return;
+      const u = ref.current;
+      u.uTileSize.value.set(wallTileConfig.tileWidth, wallTileConfig.tileHeight);
+      u.uGroutWidth.value = wallTileConfig.groutWidth;
+      u.uGroutColor.value.set(wallTileConfig.groutColor[0], wallTileConfig.groutColor[1], wallTileConfig.groutColor[2]);
+      u.uTileOffset.value = wallTileConfig.layout === 'brick' ? 0.5 : 0.0;
+    });
   }, [wallTileConfig.tileWidth, wallTileConfig.tileHeight, wallTileConfig.groutWidth, wallTileConfig.groutColor, wallTileConfig.layout]);
 
   useLayoutEffect(() => {
@@ -268,8 +272,8 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
     });
 
     // ── Helper to build shader-injected tile materials ──
-    const createTileMaterial = (config, uniformsRef, namePrefix) => {
-      const activeSet = textureSets[config.textureSet] || textureSets.white;
+    const createTileMaterial = (config, uniformsRef, namePrefix, textureKey) => {
+      const activeSet = textureSets[textureKey] || textureSets.white;
 
       const mat = new THREE.MeshPhysicalMaterial({
         map: activeSet.diff,
@@ -290,7 +294,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
         uTileOffset: { value: config.layout === 'brick' ? 0.5 : 0.0 },
       };
 
-      mat.customProgramCacheKey = () => `tile_grid_${namePrefix}_${config.textureSet}`;
+      mat.customProgramCacheKey = () => `tile_grid_${namePrefix}_${textureKey}`;
 
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, tileUniforms);
@@ -377,9 +381,12 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       return mat;
     };
 
-    // Instantiate separate wall and floor tile materials
-    const wallTileMaterial = createTileMaterial(wallTileConfig, wallUniformsRef, 'wall');
-    const floorTileMaterial = createTileMaterial(floorTileConfig, floorUniformsRef, 'floor');
+    // Instantiate separate floor and independent wall side materials
+    const leftWallTileMaterial = createTileMaterial(wallTileConfig, wallLeftUniformsRef, 'wall_left', wallTileConfig.textureLeft);
+    const backLeftWallTileMaterial = createTileMaterial(wallTileConfig, wallBackLeftUniformsRef, 'wall_backleft', wallTileConfig.textureBackLeft);
+    const backRightWallTileMaterial = createTileMaterial(wallTileConfig, wallBackRightUniformsRef, 'wall_backright', wallTileConfig.textureBackRight);
+    
+    const floorTileMaterial = createTileMaterial(floorTileConfig, floorUniformsRef, 'floor', floorTileConfig.textureSet);
 
     // Warm Emissive LED Architectural Strip Material
     const luminousStripMaterial = new THREE.MeshPhysicalMaterial({
@@ -401,13 +408,26 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       const parentName = (child.parent?.name || '').toLowerCase();
       const has = (term) => name.includes(term) || parentName.includes(term);
 
-      // ── 0. Separate Floor vs Wall Tiles ──
+      // ── 0. Separate Floor vs Wall Tiles (Configured Independently) ──
       if (has('floor_tile')) {
         child.material = floorTileMaterial;
         return;
       }
+      if (has('left_wall_tile')) {
+        child.material = leftWallTileMaterial;
+        return;
+      }
+      if (has('back_left_wall_tile')) {
+        child.material = backLeftWallTileMaterial;
+        return;
+      }
+      if (has('back_right_wall_tile')) {
+        child.material = backRightWallTileMaterial;
+        return;
+      }
+      // Fallback matching for generalized tiles
       if (has('tile') || has('wall_tile')) {
-        child.material = wallTileMaterial;
+        child.material = leftWallTileMaterial;
         return;
       }
 
@@ -492,7 +512,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       // Default fallback
       child.material = plasterMaterial;
     });
-  }, [scene, wallDiff, wallNor, wallRough, potDiff, potNor, porcDiff, porcNor, porcRough, leafDiff, leafNor, leafRough, isNightMode, textureSets, wallTileConfig.textureSet, floorTileConfig.textureSet]);
+  }, [scene, wallDiff, wallNor, wallRough, potDiff, potNor, porcDiff, porcNor, porcRough, leafDiff, leafNor, leafRough, isNightMode, textureSets, wallTileConfig.textureLeft, wallTileConfig.textureBackLeft, wallTileConfig.textureBackRight, floorTileConfig.textureSet]);
 
   return <primitive object={scene} rotation={[0, Math.PI / 2, 0]} />;
 }
