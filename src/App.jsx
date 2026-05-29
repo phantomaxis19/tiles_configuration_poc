@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { OrbitControls, Environment } from '@react-three/drei';
-import { EffectComposer, Bloom } from '@react-three/postprocessing';
+import { EffectComposer, Bloom, ToneMapping } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import Loader from './components/Loader.jsx';
@@ -213,20 +213,19 @@ export default function App() {
         <ShowroomScene isNightMode={isNightMode} />
 
         {/*
-          Bloom post-processing.
-          CRITICAL: EffectComposer must ALWAYS be mounted — never conditionally.
-          Mounting/unmounting it resets gl.toneMapping and breaks the renderer.
-          Instead we toggle Bloom with the `enabled` prop.
-          luminanceThreshold=0.15: strips at emissiveIntensity=16 detonate past this.
-          multisampling=0: avoids MSAA conflict with the Canvas gl setup.
+          Bloom post-processing — always mounted.
+          EffectComposer kills gl.toneMapping on mount, so we add a ToneMapping
+          effect to restore ACES filmic tone mapping within the pipeline.
+          Bloom intensity=0 in day mode effectively disables it without unmounting.
         */}
         <EffectComposer multisampling={0}>
           <Bloom
-            enabled={isNightMode}
-            luminanceThreshold={0.15}
+            luminanceThreshold={0.8}
             luminanceSmoothing={0.9}
-            intensity={2.8}
+            intensity={isNightMode ? 1.5 : 0}
+            mipmapBlur
           />
+          <ToneMapping />
         </EffectComposer>
 
         {/* Cinematic camera controller animation */}

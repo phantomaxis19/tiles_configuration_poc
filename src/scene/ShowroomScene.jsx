@@ -256,7 +256,7 @@ export default function ShowroomScene({ isNightMode }) {
       roughness: 0.2,
       metalness: 0.0,
       emissive: new THREE.Color('#FF2A00'), // Deep saturated vermilion red-orange (shifts perfectly to rich orange under high bloom!)
-      emissiveIntensity: isNightMode ? 16.0 : 0.0, // High-intensity backlight glow in night mode, off in day mode
+      emissiveIntensity: isNightMode ? 8.0 : 0.0, // Balanced glow — enough to bloom without washing out walls
       toneMapped: false                     // Enables rich HDR bloom
     });
 
