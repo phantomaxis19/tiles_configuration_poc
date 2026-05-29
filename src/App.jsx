@@ -50,6 +50,27 @@ function CinematicIntro({ isLoaded, controlsRef }) {
   return null;
 }
 
+// ── Method A: Real-Time Debug Camera Position Logger ──
+function DebugLogger({ controlsRef }) {
+  const { camera } = useThree();
+
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+
+    const handleChange = () => {
+      console.log(
+        `POS: [${camera.position.x.toFixed(2)}, ${camera.position.y.toFixed(2)}, ${camera.position.z.toFixed(2)}] | TGT: [${controls.target.x.toFixed(2)}, ${controls.target.y.toFixed(2)}, ${controls.target.z.toFixed(2)}]`
+      );
+    };
+
+    controls.addEventListener('change', handleChange);
+    return () => controls.removeEventListener('change', handleChange);
+  }, [controlsRef, camera]);
+
+  return null;
+}
+
 export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
   const controlsRef = useRef(null);
@@ -102,6 +123,9 @@ export default function App() {
 
         {/* Cinematic camera controller animation */}
         <CinematicIntro isLoaded={isLoaded} controlsRef={controlsRef} />
+
+        {/* Real-time console camera debugger */}
+        <DebugLogger controlsRef={controlsRef} />
 
         {/* Orbit controls with dampened momentum for a luxury, fluid feel */}
         <OrbitControls
