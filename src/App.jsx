@@ -108,6 +108,9 @@ export default function App() {
     groutColor: [0.29, 0.29, 0.29],
     layout: 'brick',
     textureSet: 'white',
+    textureLeft: 'white',
+    textureBackLeft: 'white',
+    textureBackRight: 'white',
   });
   
   const [floorTileConfig, setFloorTileConfig] = useState({
@@ -660,7 +663,13 @@ export default function App() {
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10px' }}>
                   <tbody>
                     {[
-                      ['Material', wallTileConfig.textureSet.toUpperCase()],
+                      ...(wallTileConfig.textureLeft === wallTileConfig.textureBackLeft && wallTileConfig.textureBackLeft === wallTileConfig.textureBackRight
+                        ? [['Material (All Walls)', (wallTileConfig.textureLeft || 'white').toUpperCase()]]
+                        : [
+                            ['Material (Left Wall)', (wallTileConfig.textureLeft || 'white').toUpperCase()],
+                            ['Material (Back-Left)', (wallTileConfig.textureBackLeft || 'white').toUpperCase()],
+                            ['Material (Back-Right)', (wallTileConfig.textureBackRight || 'white').toUpperCase()],
+                          ]),
                       ['Tile Size', `${wallTileConfig.tileWidth * 1000}×${wallTileConfig.tileHeight * 1000} mm`],
                       ['Grout Width', `${wallTileConfig.groutWidth * 1000} mm`],
                       ['Grout Color', getGroutColorName(wallTileConfig.groutColor)],

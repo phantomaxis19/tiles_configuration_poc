@@ -23,6 +23,14 @@ const MATERIALS = [
   { key: 'mosaic', label: 'Mosaic', color: '#9CA5A8' },
 ];
 
+// ── Wall Target Presets ──
+const WALL_TARGETS = [
+  { key: 'all',       label: 'All' },
+  { key: 'left',      label: 'Left' },
+  { key: 'backLeft',  label: 'B-Left' },
+  { key: 'backRight', label: 'B-Right' },
+];
+
 // ── Shared style constants ──
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const GOLD = '#C5A059';
@@ -49,6 +57,8 @@ export default function TileConfigurator({
   const [hoveredLayout, setHoveredLayout] = useState(null);
   const [hoveredMat, setHoveredMat] = useState(null);
   const [hoveredTab, setHoveredTab] = useState(null);
+  const [wallTarget, setWallTarget] = useState('all'); // 'all' | 'left' | 'backLeft' | 'backRight'
+  const [hoveredTarget, setHoveredTarget] = useState(null);
 
   const dark = isNightMode;
 
@@ -161,6 +171,52 @@ export default function TileConfigurator({
           );
         })}
       </div>
+
+      {/* ── Wall Target Sub-Selector (Only for Walls) ── */}
+      {activeTab === 'wall' && (
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <SectionLabel>Wall Target</SectionLabel>
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            gap: '2px',
+            background: dark ? 'rgba(255,255,255,0.03)' : 'rgba(197,160,89,0.04)',
+            borderRadius: '100px',
+            padding: '3px',
+            border: `1px solid ${btnInactiveBorder}`
+          }}>
+            {WALL_TARGETS.map((t) => {
+              const active = wallTarget === t.key;
+              const hovered = hoveredTarget === t.key;
+              return (
+                <button
+                  key={t.key}
+                  onClick={() => setWallTarget(t.key)}
+                  onMouseEnter={() => setHoveredTarget(t.key)}
+                  onMouseLeave={() => setHoveredTarget(null)}
+                  style={{
+                    fontFamily: '"Outfit", sans-serif',
+                    fontSize: '8px',
+                    fontWeight: 700,
+                    letterSpacing: '0.04em',
+                    textTransform: 'uppercase',
+                    color: active ? (dark ? '#101011' : '#FAF8F5') : (hovered ? textPrimary : textMuted),
+                    background: active ? GOLD : 'transparent',
+                    border: 'none',
+                    borderRadius: '100px',
+                    padding: '6px 2px',
+                    cursor: 'pointer',
+                    transition: `all 0.3s ${EASE}`,
+                    outline: 'none',
+                  }}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* ── Tile Size ── */}
       <div>
@@ -311,12 +367,67 @@ export default function TileConfigurator({
         <SectionLabel>Material</SectionLabel>
         <div style={{ display: 'flex', gap: '8px' }}>
           {MATERIALS.map((m) => {
-            const active = tileConfig.textureSet === m.key;
+            // Determine active status dynamically
+            let active = false;
+            if (activeTab === 'floor') {
+              active = floorTileConfig.textureSet === m.key;
+            } else {
+              // activeTab === 'wall'
+              if (wallTarget === 'all') {
+                active = wallTileConfig.textureLeft === m.key &&
+                         wallTileConfig.textureBackLeft === m.key &&
+                         wallTileConfig.textureBackRight === m.key;
+              } else if (wallTarget === 'left') {
+                active = wallTileConfig.textureLeft === m.key;
+              } else if (wallTarget === 'backLeft') {
+                active = wallTileConfig.textureBackLeft === m.key;
+              } else if (wallTarget === 'backRight') {
+                active = wallTileConfig.textureBackRight === m.key;
+              }
+            }
+
             const hovered = hoveredMat === m.key;
+
+            // Handle material selection dynamically
+            const handleSelect = () => {
+              if (activeTab === 'floor') {
+                onFloorConfigChange({ ...floorTileConfig, textureSet: m.key });
+              } else {
+                // activeTab === 'wall'
+                if (wallTarget === 'all') {
+                  onWallConfigChange({
+                    ...wallTileConfig,
+                    textureLeft: m.key,
+                    textureBackLeft: m.key,
+                    textureBackRight: m.key,
+                    textureSet: m.key, // fallback
+                  });
+                } else if (wallTarget === 'left') {
+                  onWallConfigChange({
+                    ...wallTileConfig,
+                    textureLeft: m.key,
+                    textureSet: (m.key === wallTileConfig.textureBackLeft && m.key === wallTileConfig.textureBackRight) ? m.key : wallTileConfig.textureSet,
+                  });
+                } else if (wallTarget === 'backLeft') {
+                  onWallConfigChange({
+                    ...wallTileConfig,
+                    textureBackLeft: m.key,
+                    textureSet: (wallTileConfig.textureLeft === m.key && m.key === wallTileConfig.textureBackRight) ? m.key : wallTileConfig.textureSet,
+                  });
+                } else if (wallTarget === 'backRight') {
+                  onWallConfigChange({
+                    ...wallTileConfig,
+                    textureBackRight: m.key,
+                    textureSet: (wallTileConfig.textureLeft === wallTileConfig.textureBackLeft && wallTileConfig.textureBackLeft === m.key) ? m.key : wallTileConfig.textureSet,
+                  });
+                }
+              }
+            };
+
             return (
               <div
                 key={m.key}
-                onClick={() => update({ textureSet: m.key })}
+                onClick={handleSelect}
                 onMouseEnter={() => setHoveredMat(m.key)}
                 onMouseLeave={() => setHoveredMat(null)}
                 style={{
