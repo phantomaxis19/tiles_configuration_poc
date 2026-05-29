@@ -86,12 +86,16 @@ export default function ShowroomScene({ isNightMode }) {
       metalness: 0.0,
       clearcoat: 0.3,           // Subtle, highly realistic luxury glaze
       clearcoatRoughness: 0.1,  // Softens mirror reflections
-      envMapIntensity: 0.35 * envScale // Quieter environment reflections allow the orange glow to reflect beautifully
+      envMapIntensity: 0.35 * envScale, // Quieter environment reflections allow the orange glow to reflect beautifully
+      // Night mode: subtle self-luminosity to prevent ceramic going pitch black with minimal scene light.
+      // Real white glazed ceramic reflects ambient photons even in very dark rooms — this mimics that.
+      emissive: new THREE.Color('#FFFFFF'),
+      emissiveIntensity: isNightMode ? 0.12 : 0.0,
     });
 
     // CRITICAL: Force a unique WebGL program cache key so Three.js compiles this as a separate program.
-    // Without this, Three.js will reuse standard shaders and completely ignore these custom modifications!
-    porcelainMaterial.customProgramCacheKey = () => 'procedural_marble';
+    // We include isNightMode so day and night get distinct compiled shaders (different emissive state).
+    porcelainMaterial.customProgramCacheKey = () => `procedural_marble_${isNightMode ? 'night' : 'day'}`;
 
     porcelainMaterial.onBeforeCompile = (shader) => {
       // 1. Inject Local Position Varying in Vertex Shader
