@@ -2,7 +2,7 @@ import React, { useLayoutEffect } from 'react';
 import { useGLTF, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 
-export default function ShowroomScene() {
+export default function ShowroomScene({ isNightMode }) {
   // ── 1. Load the Bathroom GLB Mesh ──
   const { scene } = useGLTF('/bathroom.glb');
 
@@ -55,7 +55,8 @@ export default function ShowroomScene() {
 
   // ── 4. Apply Materials on Mesh Traverse ──
   useLayoutEffect(() => {
-    // Pre-declare materials to reuse GPU memory
+    // Scale envMapIntensity dynamically based on isNightMode
+    const envScale = isNightMode ? 0.1 : 1.0;
     
     // Plaster Wall Material
     const plasterMaterial = new THREE.MeshPhysicalMaterial({
@@ -85,7 +86,7 @@ export default function ShowroomScene() {
       metalness: 0.0,
       clearcoat: 0.3,           // Subtle, highly realistic luxury glaze
       clearcoatRoughness: 0.1,  // Softens mirror reflections
-      envMapIntensity: 0.35     // Quieter environment reflections allow the orange glow to reflect beautifully
+      envMapIntensity: 0.35 * envScale // Quieter environment reflections allow the orange glow to reflect beautifully
     });
 
     // CRITICAL: Force a unique WebGL program cache key so Three.js compiles this as a separate program.
@@ -192,7 +193,7 @@ export default function ShowroomScene() {
       roughness: 0.25, // Sleek brushed metal sheen
       clearcoat: 1.0,
       clearcoatRoughness: 0.05,
-      envMapIntensity: 0.8  // Reduced environment reflection intensity for balanced high-contrast lighting
+      envMapIntensity: 0.8 * envScale // Reduced environment reflection intensity for balanced high-contrast lighting
     });
 
     // Premium Realistic Tint Glass (Visible, highly reflective, refractive)
@@ -207,7 +208,7 @@ export default function ShowroomScene() {
       ior: 1.52,                 // Index of refraction matching crown glass
       clearcoat: 1.0,            // Mirror front specular highlights
       clearcoatRoughness: 0.03,
-      envMapIntensity: 1.2       // Reduced environment intensity prevents glass reflection overlay washouts
+      envMapIntensity: 1.2 * envScale // Reduced environment intensity prevents glass reflection overlay washouts
     });
 
     // Perfect Mirror Material
@@ -215,7 +216,7 @@ export default function ShowroomScene() {
       color: new THREE.Color('#FFFFFF'),
       metalness: 1.0,
       roughness: 0.0,
-      envMapIntensity: 1.0  // Softened environment mirror reflections
+      envMapIntensity: 1.0 * envScale // Softened environment mirror reflections
     });
 
     // Foliage Leaf Material (Plants)
@@ -237,7 +238,7 @@ export default function ShowroomScene() {
       metalness: 0.0,
       clearcoat: 1.0,
       clearcoatRoughness: 0.03,
-      envMapIntensity: 0.8  // Reduced envMapIntensity lets indirect backlights paint wall tiles with warm orange glow
+      envMapIntensity: 0.8 * envScale // Reduced envMapIntensity lets indirect backlights paint wall tiles with warm orange glow
     });
 
     // Warm Emissive LED Architectural Strip Material (Translucent Frosted Lens Cover + Emissive Core)
@@ -245,13 +246,13 @@ export default function ShowroomScene() {
     // we use a deep vermilion/red-orange base color (#FF2A00). High-intensity exposure shifts red-orange
     // into a gorgeous golden-orange glow, preventing the classic WebGL shift to yellow!
     const luminousStripMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#FF6F00'),    // Rich warm orange frosted lens cover
+      color: isNightMode ? new THREE.Color('#FF6F00') : new THREE.Color('#EAE6DF'), // Rich orange when glowing, frosted cover when off
       transparent: true,
       opacity: 0.8,                         // Frosted diffuser cover
       roughness: 0.2,
       metalness: 0.0,
       emissive: new THREE.Color('#FF2A00'), // Deep saturated vermilion red-orange (shifts perfectly to rich orange under high bloom!)
-      emissiveIntensity: 16.0,              // High-intensity backlight glow
+      emissiveIntensity: isNightMode ? 16.0 : 0.0, // High-intensity backlight glow in night mode, off in day mode
       toneMapped: false                     // Enables rich HDR bloom
     });
 
@@ -377,7 +378,7 @@ export default function ShowroomScene() {
       // Default fallback
       child.material = plasterMaterial;
     });
-  }, [scene, wallDiff, wallNor, wallRough, potDiff, potNor, porcDiff, porcNor, porcRough, leafDiff, leafNor, leafRough]);
+  }, [scene, wallDiff, wallNor, wallRough, potDiff, potNor, porcDiff, porcNor, porcRough, leafDiff, leafNor, leafRough, isNightMode]);
 
   return <primitive object={scene} rotation={[0, Math.PI / 2, 0]} />;
 }

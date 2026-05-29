@@ -81,6 +81,7 @@ function DebugLogger({ controlsRef }) {
 
 export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
+  const [isNightMode, setIsNightMode] = useState(false);
   const controlsRef = useRef(null);
 
   const handleLoaderComplete = () => {
@@ -93,6 +94,81 @@ export default function App() {
       {/* Typographic Luxury Loader Overlay */}
       <Loader onComplete={handleLoaderComplete} />
 
+      {/* Floating Glassmorphic Mode Toggle UI */}
+      {isLoaded && (
+        <div style={{
+          position: 'absolute',
+          top: '24px',
+          right: '24px',
+          zIndex: 10,
+          background: isNightMode ? 'rgba(20, 20, 21, 0.65)' : 'rgba(253, 251, 247, 0.65)',
+          backdropFilter: 'blur(20px) saturate(160%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+          border: isNightMode ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(197, 160, 89, 0.15)',
+          borderRadius: '100px',
+          padding: '4px',
+          display: 'flex',
+          gap: '2px',
+          boxShadow: isNightMode ? '0 10px 40px rgba(0,0,0,0.5)' : '0 10px 40px rgba(197, 160, 89, 0.06)',
+          transition: 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
+        }}>
+          {/* Day Mode Button */}
+          <button
+            onClick={() => setIsNightMode(false)}
+            style={{
+              background: !isNightMode ? '#C5A059' : 'transparent',
+              color: !isNightMode ? '#FAF8F5' : 'rgba(255, 255, 255, 0.45)',
+              border: 'none',
+              borderRadius: '100px',
+              padding: '10px 24px',
+              fontFamily: '"Outfit", sans-serif',
+              fontSize: '11px',
+              fontWeight: '600',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+            }}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            Day
+          </button>
+
+          {/* Night Mode Button */}
+          <button
+            onClick={() => setIsNightMode(true)}
+            style={{
+              background: isNightMode ? '#FF952B' : 'transparent',
+              color: isNightMode ? '#101011' : 'rgba(10, 10, 10, 0.45)',
+              border: 'none',
+              borderRadius: '100px',
+              padding: '10px 24px',
+              fontFamily: '"Outfit", sans-serif',
+              fontSize: '11px',
+              fontWeight: '600',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+            }}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+            Night
+          </button>
+        </div>
+      )}
+
       {/* High-Performance 3D WebGL Canvas */}
       <Canvas
         id="webgl-canvas"
@@ -101,16 +177,20 @@ export default function App() {
         gl={{ preserveDrawingBuffer: true, antialias: true }}
         camera={{ fov: 40, near: 0.1, far: 100, position: [7.88, 3.31, -6.80] }}
       >
-        {/* Clean, Solid Studio Backdrop (Eliminates distorted panoramic background images) */}
-        <color attach="background" args={['#FAF8F5']} />
+        {/* Dynamic Studio Backdrop (Warm Linen in Day / Deep Midnight Grey in Night) */}
+        <color attach="background" args={[isNightMode ? '#101011' : '#FAF8F5']} />
 
-        {/* Soft, photorealistic ambient lighting */}
-        <ambientLight intensity={0.5} />
+        {/* Soft, photorealistic ambient lighting (Dynamic for Day/Night) */}
+        <ambientLight 
+          intensity={isNightMode ? 0.03 : 0.5} 
+          color={isNightMode ? '#FFE6C2' : '#FFFFFF'} 
+        />
         
-        {/* Soft key-light for architectural shadow depth */}
+        {/* Soft key-light for architectural shadow depth (Dynamic for Day/Night) */}
         <directionalLight
-          position={[4, 6, 4]}
-          intensity={1.0}
+          position={isNightMode ? [-4, 5, -4] : [4, 6, 4]}
+          intensity={isNightMode ? 0.08 : 1.0}
+          color={isNightMode ? '#A2B5CD' : '#FFFFFF'}
           castShadow
           shadow-mapSize={[1024, 1024]}
           shadow-bias={-0.0001}
@@ -127,7 +207,7 @@ export default function App() {
         />
 
         {/* The Bathroom room structure and baseline materials */}
-        <ShowroomScene />
+        <ShowroomScene isNightMode={isNightMode} />
 
         {/* Cinematic camera controller animation */}
         <CinematicIntro isLoaded={isLoaded} controlsRef={controlsRef} />
