@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { OrbitControls, Environment } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
-import { BlendFunction } from 'postprocessing';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import Loader from './components/Loader.jsx';
@@ -175,8 +174,8 @@ export default function App() {
       <Canvas
         id="webgl-canvas"
         shadows
-        dpr={[1, 1.5]} // Limit pixel ratio to 1.5 on high-DPI screens for fluid 60fps mobile execution
-        gl={{ preserveDrawingBuffer: true, antialias: true }}
+        dpr={[1, 1.5]}
+        gl={{ preserveDrawingBuffer: true, antialias: false }}
         camera={{ fov: 40, near: 0.1, far: 100, position: [7.88, 3.31, -6.80] }}
       >
         {/* Dynamic Studio Backdrop (Warm Linen in Day / Deep Midnight Grey in Night) */}
@@ -214,26 +213,21 @@ export default function App() {
         <ShowroomScene isNightMode={isNightMode} />
 
         {/*
-          Bloom post-processing — ONLY active in night mode.
-          luminousThreshold: only pixels whose luminance exceeds this value bloom.
-            We set it low (0.15) so the strips (emissiveIntensity=16, toneMapped=false)
-            absolutely blow past the threshold and bloom aggressively.
-          luminousSmoothing: soft gradient at the threshold edge for a natural halo.
-          intensity: overall bloom multiplier. High enough to create a dramatic
-            orange corona around each strip.
-          blendFunction: SCREEN preserves colour purity — orange stays orange,
-            not white-washed.
+          Bloom post-processing.
+          CRITICAL: EffectComposer must ALWAYS be mounted — never conditionally.
+          Mounting/unmounting it resets gl.toneMapping and breaks the renderer.
+          Instead we toggle Bloom with the `enabled` prop.
+          luminanceThreshold=0.15: strips at emissiveIntensity=16 detonate past this.
+          multisampling=0: avoids MSAA conflict with the Canvas gl setup.
         */}
-        {isNightMode && (
-          <EffectComposer>
-            <Bloom
-              luminanceThreshold={0.15}
-              luminanceSmoothing={0.9}
-              intensity={2.8}
-              blendFunction={BlendFunction.SCREEN}
-            />
-          </EffectComposer>
-        )}
+        <EffectComposer multisampling={0}>
+          <Bloom
+            enabled={isNightMode}
+            luminanceThreshold={0.15}
+            luminanceSmoothing={0.9}
+            intensity={2.8}
+          />
+        </EffectComposer>
 
         {/* Cinematic camera controller animation */}
         <CinematicIntro isLoaded={isLoaded} controlsRef={controlsRef} />
