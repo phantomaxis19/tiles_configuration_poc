@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 // ── Tile Size Presets (mm display → meter values) ──
 const TILE_SIZES = [
@@ -60,6 +60,17 @@ export default function TileConfigurator({
   const [wallTarget, setWallTarget] = useState('all'); // 'all' | 'left' | 'backLeft' | 'backRight'
   const [hoveredTarget, setHoveredTarget] = useState(null);
 
+  // ── Responsive & Touch Listeners ──
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [isTouch, setIsTouch] = useState(false);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    setIsTouch('ontouchstart' in window || navigator.maxTouchPoints > 0);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   const dark = isNightMode;
 
   // ── Tab specific resolution ──
@@ -97,85 +108,131 @@ export default function TileConfigurator({
   return (
     <div style={{
       position: 'absolute',
-      left: '24px',
-      top: '50%',
-      transform: 'translateY(-50%)',
+      left: isMobile ? '12px' : '24px',
+      right: isMobile ? '12px' : 'auto',
+      bottom: isMobile ? '12px' : 'auto',
+      top: isMobile ? 'auto' : '50%',
+      transform: isMobile ? 'none' : 'translateY(-50%)',
       zIndex: 10,
-      width: '210px',
+      width: isMobile ? 'auto' : '210px',
       background: panelBg,
       backdropFilter: 'blur(28px) saturate(1.8)',
       WebkitBackdropFilter: 'blur(28px) saturate(1.8)',
       border: `1px solid ${panelBorder}`,
-      borderRadius: '16px',
-      padding: '20px 18px',
+      borderRadius: isMobile ? '14px' : '16px',
+      padding: isMobile ? '12px 14px' : '20px 18px',
       display: 'flex',
       flexDirection: 'column',
-      gap: '18px',
+      gap: isMobile ? '10px' : '18px',
       boxShadow: panelShadow,
       transition: `all 0.5s ${EASE}`,
       userSelect: 'none',
+      boxSizing: 'border-box',
     }}>
-      {/* ── Panel Header & Title ── */}
-      <div>
-        <div style={{
-          fontFamily: '"Outfit", sans-serif',
-          fontSize: '10px',
-          fontWeight: 700,
-          letterSpacing: '0.22em',
-          textTransform: 'uppercase',
-          color: GOLD,
-          marginBottom: '10px',
-        }}>
-          Tile Studio
+      
+      {/* ── Panel Header: Title + Tab Selector on Mobile ── */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          <div style={{
+            fontFamily: '"Outfit", sans-serif',
+            fontSize: '10px',
+            fontWeight: 700,
+            letterSpacing: '0.22em',
+            textTransform: 'uppercase',
+            color: GOLD,
+          }}>
+            Tile Studio
+          </div>
+          {!isMobile && <div style={{ height: '1px', background: dividerColor, marginTop: '10px' }} />}
         </div>
-        <div style={{ height: '1px', background: dividerColor }} />
+
+        {/* Tab Selector inside header on Mobile */}
+        {isMobile && (
+          <div style={{
+            display: 'flex',
+            gap: '2px',
+            background: dark ? 'rgba(255,255,255,0.03)' : 'rgba(197,160,89,0.04)',
+            borderRadius: '100px',
+            padding: '2px',
+            border: `1px solid ${btnInactiveBorder}`
+          }}>
+            {['wall', 'floor'].map((tab) => {
+              const active = activeTab === tab;
+              return (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
+                  style={{
+                    fontFamily: '"Outfit", sans-serif',
+                    fontSize: '8px',
+                    fontWeight: 700,
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                    color: active ? (dark ? '#101011' : '#FAF8F5') : textMuted,
+                    background: active ? GOLD : 'transparent',
+                    border: 'none',
+                    borderRadius: '100px',
+                    padding: '4px 10px',
+                    cursor: 'pointer',
+                    transition: `all 0.3s ${EASE}`,
+                    outline: 'none',
+                  }}
+                >
+                  {tab}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* ── Tab Selector: Wall vs Floor ── */}
-      <div style={{
-        display: 'flex',
-        gap: '2px',
-        background: dark ? 'rgba(255,255,255,0.03)' : 'rgba(197,160,89,0.04)',
-        borderRadius: '100px',
-        padding: '3px',
-        border: `1px solid ${btnInactiveBorder}`
-      }}>
-        {['wall', 'floor'].map((tab) => {
-          const active = activeTab === tab;
-          const hovered = hoveredTab === tab;
-          return (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              onMouseEnter={() => setHoveredTab(tab)}
-              onMouseLeave={() => setHoveredTab(null)}
-              style={{
-                flex: 1,
-                fontFamily: '"Outfit", sans-serif',
-                fontSize: '9px',
-                fontWeight: 700,
-                letterSpacing: '0.15em',
-                textTransform: 'uppercase',
-                color: active ? (dark ? '#101011' : '#FAF8F5') : (hovered ? textPrimary : textMuted),
-                background: active ? GOLD : 'transparent',
-                border: 'none',
-                borderRadius: '100px',
-                padding: '8px 10px',
-                cursor: 'pointer',
-                transition: `all 0.3s ${EASE}`,
-                outline: 'none',
-              }}
-            >
-              {tab}
-            </button>
-          );
-        })}
-      </div>
+      {/* ── Tab Selector: Wall vs Floor (Desktop only) ── */}
+      {!isMobile && (
+        <div style={{
+          display: 'flex',
+          gap: '2px',
+          background: dark ? 'rgba(255,255,255,0.03)' : 'rgba(197,160,89,0.04)',
+          borderRadius: '100px',
+          padding: '3px',
+          border: `1px solid ${btnInactiveBorder}`
+        }}>
+          {['wall', 'floor'].map((tab) => {
+            const active = activeTab === tab;
+            const hovered = hoveredTab === tab;
+            return (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                onMouseEnter={() => !isTouch && setHoveredTab(tab)}
+                onMouseLeave={() => !isTouch && setHoveredTab(null)}
+                style={{
+                  flex: 1,
+                  fontFamily: '"Outfit", sans-serif',
+                  fontSize: '9px',
+                  fontWeight: 700,
+                  letterSpacing: '0.15em',
+                  textTransform: 'uppercase',
+                  color: active ? (dark ? '#101011' : '#FAF8F5') : (hovered ? textPrimary : textMuted),
+                  background: active ? GOLD : 'transparent',
+                  border: 'none',
+                  borderRadius: '100px',
+                  padding: '8px 10px',
+                  cursor: 'pointer',
+                  transition: `all 0.3s ${EASE}`,
+                  outline: 'none',
+                }}
+              >
+                {tab}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* ── Wall Target Sub-Selector (Only for Walls) ── */}
       {activeTab === 'wall' && (
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <SectionLabel>Wall Target</SectionLabel>
+          {!isMobile && <SectionLabel>Wall Target</SectionLabel>}
           <div style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(4, 1fr)',
@@ -192,11 +249,11 @@ export default function TileConfigurator({
                 <button
                   key={t.key}
                   onClick={() => setWallTarget(t.key)}
-                  onMouseEnter={() => setHoveredTarget(t.key)}
-                  onMouseLeave={() => setHoveredTarget(null)}
+                  onMouseEnter={() => !isTouch && setHoveredTarget(t.key)}
+                  onMouseLeave={() => !isTouch && setHoveredTarget(null)}
                   style={{
                     fontFamily: '"Outfit", sans-serif',
-                    fontSize: '8px',
+                    fontSize: isMobile ? '7.5px' : '8px',
                     fontWeight: 700,
                     letterSpacing: '0.04em',
                     textTransform: 'uppercase',
@@ -204,7 +261,7 @@ export default function TileConfigurator({
                     background: active ? GOLD : 'transparent',
                     border: 'none',
                     borderRadius: '100px',
-                    padding: '6px 2px',
+                    padding: isMobile ? '5px 2px' : '6px 2px',
                     cursor: 'pointer',
                     transition: `all 0.3s ${EASE}`,
                     outline: 'none',
@@ -218,255 +275,497 @@ export default function TileConfigurator({
         </div>
       )}
 
-      {/* ── Tile Size ── */}
-      <div>
-        <SectionLabel>Size</SectionLabel>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-          {TILE_SIZES.map((s, i) => {
-            const active = isActiveSize(s);
-            const hovered = hoveredSize === i;
-            return (
-              <button
-                key={s.label}
-                onClick={() => update({ tileWidth: s.w, tileHeight: s.h })}
-                onMouseEnter={() => setHoveredSize(i)}
-                onMouseLeave={() => setHoveredSize(null)}
-                style={{
-                  fontFamily: '"Outfit", sans-serif',
-                  fontSize: '10px',
-                  fontWeight: active ? 600 : 500,
-                  letterSpacing: '0.04em',
-                  color: active ? (dark ? '#101011' : '#FAF8F5') : (hovered ? textPrimary : textMuted),
-                  background: active ? GOLD : (hovered ? btnInactiveBg : 'transparent'),
-                  border: active ? 'none' : `1px solid ${btnInactiveBorder}`,
-                  borderRadius: '8px',
-                  padding: '8px 4px',
-                  cursor: 'pointer',
-                  transition: `all 0.3s ${EASE}`,
-                  outline: 'none',
-                }}
-              >
-                {s.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── Grout Width ── */}
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <SectionLabel>Grout</SectionLabel>
-          <span style={{
-            fontFamily: '"Outfit", sans-serif',
-            fontSize: '10px',
-            fontWeight: 600,
-            color: GOLD,
-            letterSpacing: '0.06em',
-          }}>
-            {Math.round(tileConfig.groutWidth * 1000)}mm
-          </span>
-        </div>
-        <input
-          type="range"
-          min={1}
-          max={6}
-          step={0.5}
-          value={tileConfig.groutWidth * 1000}
-          onChange={(e) => update({ groutWidth: parseFloat(e.target.value) / 1000 })}
-          style={{
-            width: '100%',
-            height: '4px',
-            appearance: 'none',
-            WebkitAppearance: 'none',
-            background: `linear-gradient(to right, ${GOLD} ${((tileConfig.groutWidth * 1000 - 1) / 5) * 100}%, ${dividerColor} ${((tileConfig.groutWidth * 1000 - 1) / 5) * 100}%)`,
-            borderRadius: '2px',
-            outline: 'none',
-            cursor: 'pointer',
-            marginTop: '4px',
-          }}
-        />
-      </div>
-
-      {/* ── Grout Color ── */}
-      <div>
-        <SectionLabel>Grout Color</SectionLabel>
-        <div style={{ display: 'flex', gap: '10px' }}>
-          {GROUT_COLORS.map((gc) => {
-            const active = arraysEqual(tileConfig.groutColor, gc.rgb);
-            return (
-              <button
-                key={gc.label}
-                title={gc.label}
-                onClick={() => update({ groutColor: gc.rgb })}
-                style={{
-                  width: '22px',
-                  height: '22px',
-                  borderRadius: '50%',
-                  background: rgbToHex(gc.rgb[0], gc.rgb[1], gc.rgb[2]),
-                  border: active ? `2px solid ${GOLD}` : `1px solid ${btnInactiveBorder}`,
-                  boxShadow: active ? `0 0 0 2px ${dark ? 'rgba(18,18,20,0.9)' : '#FAF8F5'}, 0 0 0 4px ${GOLD}` : 'none',
-                  cursor: 'pointer',
-                  transition: `all 0.25s ${EASE}`,
-                  outline: 'none',
-                  padding: 0,
-                  flexShrink: 0,
-                }}
-              />
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── Layout Toggle ── */}
-      <div>
-        <SectionLabel>Layout</SectionLabel>
+      {/* ── Option Rendering: Adaptive Scroll track (Mobile) vs Vertical Stack (Desktop) ── */}
+      {isMobile ? (
         <div style={{
           display: 'flex',
-          gap: '2px',
-          background: dark ? 'rgba(255,255,255,0.03)' : 'rgba(197,160,89,0.04)',
-          borderRadius: '100px',
-          padding: '3px',
-          border: `1px solid ${btnInactiveBorder}`
+          overflowX: 'auto',
+          gap: '14px',
+          paddingBottom: '4px',
+          scrollSnapType: 'x mandatory',
+          WebkitOverflowScrolling: 'touch',
         }}>
-          {['grid', 'brick'].map((l) => {
-            const active = tileConfig.layout === l;
-            const hovered = hoveredLayout === l;
-            return (
-              <button
-                key={l}
-                onClick={() => update({ layout: l })}
-                onMouseEnter={() => setHoveredLayout(l)}
-                onMouseLeave={() => setHoveredLayout(null)}
-                style={{
-                  flex: 1,
-                  fontFamily: '"Outfit", sans-serif',
-                  fontSize: '9px',
-                  fontWeight: 600,
-                  letterSpacing: '0.1em',
-                  textTransform: 'uppercase',
-                  color: active ? (dark ? '#101011' : '#FAF8F5') : (hovered ? textPrimary : textMuted),
-                  background: active ? GOLD : 'transparent',
-                  border: 'none',
-                  borderRadius: '100px',
-                  padding: '7px 12px',
-                  cursor: 'pointer',
-                  transition: `all 0.3s ${EASE}`,
-                  outline: 'none',
-                }}
-              >
-                {l === 'grid' ? 'Stacked' : 'Brick'}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+          {/* Hide scrollbars inline */}
+          <style dangerouslySetInnerHTML={{__html: `
+            .no-scrollbar::-webkit-scrollbar { display: none; }
+            .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+          `}} />
 
-      {/* ── Material / Texture ── */}
-      <div>
-        <SectionLabel>Material</SectionLabel>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          {MATERIALS.map((m) => {
-            // Determine active status dynamically
-            let active = false;
-            if (activeTab === 'floor') {
-              active = floorTileConfig.textureSet === m.key;
-            } else {
-              // activeTab === 'wall'
-              if (wallTarget === 'all') {
-                active = wallTileConfig.textureLeft === m.key &&
-                         wallTileConfig.textureBackLeft === m.key &&
-                         wallTileConfig.textureBackRight === m.key;
-              } else if (wallTarget === 'left') {
-                active = wallTileConfig.textureLeft === m.key;
-              } else if (wallTarget === 'backLeft') {
-                active = wallTileConfig.textureBackLeft === m.key;
-              } else if (wallTarget === 'backRight') {
-                active = wallTileConfig.textureBackRight === m.key;
-              }
-            }
+          {/* Size Option Card */}
+          <div className="no-scrollbar" style={{ flexShrink: 0, width: '135px', scrollSnapAlign: 'start' }}>
+            <SectionLabel>Size</SectionLabel>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
+              {TILE_SIZES.map((s) => {
+                const active = isActiveSize(s);
+                return (
+                  <button
+                    key={s.label}
+                    onClick={() => update({ tileWidth: s.w, tileHeight: s.h })}
+                    style={{
+                      fontFamily: '"Outfit", sans-serif',
+                      fontSize: '9px',
+                      fontWeight: active ? 600 : 500,
+                      color: active ? (dark ? '#101011' : '#FAF8F5') : textMuted,
+                      background: active ? GOLD : btnInactiveBg,
+                      border: active ? 'none' : `1px solid ${btnInactiveBorder}`,
+                      borderRadius: '6px',
+                      padding: '6px 2px',
+                      cursor: 'pointer',
+                      transition: `all 0.3s ${EASE}`,
+                      outline: 'none',
+                    }}
+                  >
+                    {s.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-            const hovered = hoveredMat === m.key;
+          {/* Grout Width Option Card */}
+          <div className="no-scrollbar" style={{ flexShrink: 0, width: '115px', scrollSnapAlign: 'start' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <SectionLabel>Grout</SectionLabel>
+              <span style={{ fontFamily: '"Outfit", sans-serif', fontSize: '9px', fontWeight: 600, color: GOLD }}>
+                {Math.round(tileConfig.groutWidth * 1000)}mm
+              </span>
+            </div>
+            <input
+              type="range"
+              min={1}
+              max={6}
+              step={0.5}
+              value={tileConfig.groutWidth * 1000}
+              onChange={(e) => update({ groutWidth: parseFloat(e.target.value) / 1000 })}
+              style={{
+                width: '100%',
+                height: '4px',
+                appearance: 'none',
+                WebkitAppearance: 'none',
+                background: `linear-gradient(to right, ${GOLD} ${((tileConfig.groutWidth * 1000 - 1) / 5) * 100}%, ${dividerColor} ${((tileConfig.groutWidth * 1000 - 1) / 5) * 100}%)`,
+                borderRadius: '2px',
+                outline: 'none',
+                cursor: 'pointer',
+                marginTop: '10px',
+              }}
+            />
+          </div>
 
-            // Handle material selection dynamically
-            const handleSelect = () => {
-              if (activeTab === 'floor') {
-                onFloorConfigChange({ ...floorTileConfig, textureSet: m.key });
-              } else {
-                // activeTab === 'wall'
-                if (wallTarget === 'all') {
-                  onWallConfigChange({
-                    ...wallTileConfig,
-                    textureLeft: m.key,
-                    textureBackLeft: m.key,
-                    textureBackRight: m.key,
-                    textureSet: m.key, // fallback
-                  });
-                } else if (wallTarget === 'left') {
-                  onWallConfigChange({
-                    ...wallTileConfig,
-                    textureLeft: m.key,
-                    textureSet: (m.key === wallTileConfig.textureBackLeft && m.key === wallTileConfig.textureBackRight) ? m.key : wallTileConfig.textureSet,
-                  });
-                } else if (wallTarget === 'backLeft') {
-                  onWallConfigChange({
-                    ...wallTileConfig,
-                    textureBackLeft: m.key,
-                    textureSet: (wallTileConfig.textureLeft === m.key && m.key === wallTileConfig.textureBackRight) ? m.key : wallTileConfig.textureSet,
-                  });
-                } else if (wallTarget === 'backRight') {
-                  onWallConfigChange({
-                    ...wallTileConfig,
-                    textureBackRight: m.key,
-                    textureSet: (wallTileConfig.textureLeft === wallTileConfig.textureBackLeft && wallTileConfig.textureBackLeft === m.key) ? m.key : wallTileConfig.textureSet,
-                  });
+          {/* Grout Color Option Card */}
+          <div className="no-scrollbar" style={{ flexShrink: 0, width: '110px', scrollSnapAlign: 'start' }}>
+            <SectionLabel>Grout Color</SectionLabel>
+            <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
+              {GROUT_COLORS.map((gc) => {
+                const active = arraysEqual(tileConfig.groutColor, gc.rgb);
+                return (
+                  <button
+                    key={gc.label}
+                    title={gc.label}
+                    onClick={() => update({ groutColor: gc.rgb })}
+                    style={{
+                      width: '20px',
+                      height: '20px',
+                      borderRadius: '50%',
+                      background: rgbToHex(gc.rgb[0], gc.rgb[1], gc.rgb[2]),
+                      border: active ? `2px solid ${GOLD}` : `1px solid ${btnInactiveBorder}`,
+                      boxShadow: active ? `0 0 0 1px ${dark ? 'rgba(18,18,20,0.9)' : '#FAF8F5'}, 0 0 0 3px ${GOLD}` : 'none',
+                      cursor: 'pointer',
+                      transition: `all 0.25s ${EASE}`,
+                      outline: 'none',
+                      padding: 0,
+                      flexShrink: 0,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Layout Option Card */}
+          <div className="no-scrollbar" style={{ flexShrink: 0, width: '115px', scrollSnapAlign: 'start' }}>
+            <SectionLabel>Layout</SectionLabel>
+            <div style={{
+              display: 'flex',
+              gap: '2px',
+              background: dark ? 'rgba(255,255,255,0.03)' : 'rgba(197,160,89,0.04)',
+              borderRadius: '100px',
+              padding: '2px',
+              border: `1px solid ${btnInactiveBorder}`
+            }}>
+              {['grid', 'brick'].map((l) => {
+                const active = tileConfig.layout === l;
+                return (
+                  <button
+                    key={l}
+                    onClick={() => update({ layout: l })}
+                    style={{
+                      flex: 1,
+                      fontFamily: '"Outfit", sans-serif',
+                      fontSize: '8px',
+                      fontWeight: 600,
+                      letterSpacing: '0.05em',
+                      textTransform: 'uppercase',
+                      color: active ? (dark ? '#101011' : '#FAF8F5') : textMuted,
+                      background: active ? GOLD : 'transparent',
+                      border: 'none',
+                      borderRadius: '100px',
+                      padding: '5px 8px',
+                      cursor: 'pointer',
+                      transition: `all 0.3s ${EASE}`,
+                      outline: 'none',
+                    }}
+                  >
+                    {l === 'grid' ? 'Stacked' : 'Brick'}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Material Option Card */}
+          <div className="no-scrollbar" style={{ flexShrink: 0, width: '145px', scrollSnapAlign: 'start' }}>
+            <SectionLabel>Material</SectionLabel>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              {MATERIALS.map((m) => {
+                let active = false;
+                if (activeTab === 'floor') {
+                  active = floorTileConfig.textureSet === m.key;
+                } else {
+                  if (wallTarget === 'all') {
+                    active = wallTileConfig.textureLeft === m.key &&
+                             wallTileConfig.textureBackLeft === m.key &&
+                             wallTileConfig.textureBackRight === m.key;
+                  } else if (wallTarget === 'left') {
+                    active = wallTileConfig.textureLeft === m.key;
+                  } else if (wallTarget === 'backLeft') {
+                    active = wallTileConfig.textureBackLeft === m.key;
+                  } else if (wallTarget === 'backRight') {
+                    active = wallTileConfig.textureBackRight === m.key;
+                  }
                 }
-              }
-            };
 
-            return (
-              <div
-                key={m.key}
-                onClick={handleSelect}
-                onMouseEnter={() => setHoveredMat(m.key)}
-                onMouseLeave={() => setHoveredMat(null)}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '5px',
-                  cursor: 'pointer',
-                }}
-              >
-                <div style={{
-                  width: '48px',
-                  height: '48px',
-                  borderRadius: '10px',
-                  background: m.color,
-                  border: active ? `2px solid ${GOLD}` : `1px solid ${btnInactiveBorder}`,
-                  boxShadow: active ? `0 0 0 2px ${dark ? 'rgba(18,18,20,0.9)' : '#FAF8F5'}, 0 0 0 4px ${GOLD}` : 'none',
-                  transition: `all 0.3s ${EASE}`,
-                  transform: hovered ? 'scale(1.06)' : 'scale(1)',
-                }} />
-                <span style={{
-                  fontFamily: '"Outfit", sans-serif',
-                  fontSize: '8px',
-                  fontWeight: 500,
-                  letterSpacing: '0.06em',
-                  textTransform: 'uppercase',
-                  color: active ? GOLD : textMuted,
-                  transition: `color 0.3s ${EASE}`,
-                }}>
-                  {m.label}
-                </span>
-              </div>
-            );
-          })}
+                const handleSelect = () => {
+                  if (activeTab === 'floor') {
+                    onFloorConfigChange({ ...floorTileConfig, textureSet: m.key });
+                  } else {
+                    if (wallTarget === 'all') {
+                      onWallConfigChange({
+                        ...wallTileConfig,
+                        textureLeft: m.key,
+                        textureBackLeft: m.key,
+                        textureBackRight: m.key,
+                        textureSet: m.key,
+                      });
+                    } else if (wallTarget === 'left') {
+                      onWallConfigChange({
+                        ...wallTileConfig,
+                        textureLeft: m.key,
+                        textureSet: (m.key === wallTileConfig.textureBackLeft && m.key === wallTileConfig.textureBackRight) ? m.key : wallTileConfig.textureSet,
+                      });
+                    } else if (wallTarget === 'backLeft') {
+                      onWallConfigChange({
+                        ...wallTileConfig,
+                        textureBackLeft: m.key,
+                        textureSet: (wallTileConfig.textureLeft === m.key && m.key === wallTileConfig.textureBackRight) ? m.key : wallTileConfig.textureSet,
+                      });
+                    } else if (wallTarget === 'backRight') {
+                      onWallConfigChange({
+                        ...wallTileConfig,
+                        textureBackRight: m.key,
+                        textureSet: (wallTileConfig.textureLeft === wallTileConfig.textureBackLeft && wallTileConfig.textureBackLeft === m.key) ? m.key : wallTileConfig.textureSet,
+                      });
+                    }
+                  }
+                };
+
+                return (
+                  <div
+                    key={m.key}
+                    onClick={handleSelect}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '4px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '8px',
+                      background: m.color,
+                      border: active ? `2px solid ${GOLD}` : `1px solid ${btnInactiveBorder}`,
+                      boxShadow: active ? `0 0 0 1px ${dark ? 'rgba(18,18,20,0.9)' : '#FAF8F5'}, 0 0 0 3px ${GOLD}` : 'none',
+                      transition: `all 0.3s ${EASE}`,
+                    }} />
+                    <span style={{
+                      fontFamily: '"Outfit", sans-serif',
+                      fontSize: '7.5px',
+                      fontWeight: 500,
+                      letterSpacing: '0.02em',
+                      textTransform: 'uppercase',
+                      color: active ? GOLD : textMuted,
+                    }}>
+                      {m.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
-      </div>
+      ) : (
+        <>
+          {/* ── Tile Size (Desktop) ── */}
+          <div>
+            <SectionLabel>Size</SectionLabel>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+              {TILE_SIZES.map((s, i) => {
+                const active = isActiveSize(s);
+                const hovered = hoveredSize === i;
+                return (
+                  <button
+                    key={s.label}
+                    onClick={() => update({ tileWidth: s.w, tileHeight: s.h })}
+                    onMouseEnter={() => !isTouch && setHoveredSize(i)}
+                    onMouseLeave={() => !isTouch && setHoveredSize(null)}
+                    style={{
+                      fontFamily: '"Outfit", sans-serif',
+                      fontSize: '10px',
+                      fontWeight: active ? 600 : 500,
+                      letterSpacing: '0.04em',
+                      color: active ? (dark ? '#101011' : '#FAF8F5') : (hovered ? textPrimary : textMuted),
+                      background: active ? GOLD : (hovered ? btnInactiveBg : 'transparent'),
+                      border: active ? 'none' : `1px solid ${btnInactiveBorder}`,
+                      borderRadius: '8px',
+                      padding: '8px 4px',
+                      cursor: 'pointer',
+                      transition: `all 0.3s ${EASE}`,
+                      outline: 'none',
+                    }}
+                  >
+                    {s.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-      {/* ── Divider ── */}
-      <div style={{ height: '1px', background: dividerColor, margin: '4px 0' }} />
+          {/* ── Grout Width (Desktop) ── */}
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <SectionLabel>Grout</SectionLabel>
+              <span style={{
+                fontFamily: '"Outfit", sans-serif',
+                fontSize: '10px',
+                fontWeight: 600,
+                color: GOLD,
+                letterSpacing: '0.06em',
+              }}>
+                {Math.round(tileConfig.groutWidth * 1000)}mm
+              </span>
+            </div>
+            <input
+              type="range"
+              min={1}
+              max={6}
+              step={0.5}
+              value={tileConfig.groutWidth * 1000}
+              onChange={(e) => update({ groutWidth: parseFloat(e.target.value) / 1000 })}
+              style={{
+                width: '100%',
+                height: '4px',
+                appearance: 'none',
+                WebkitAppearance: 'none',
+                background: `linear-gradient(to right, ${GOLD} ${((tileConfig.groutWidth * 1000 - 1) / 5) * 100}%, ${dividerColor} ${((tileConfig.groutWidth * 1000 - 1) / 5) * 100}%)`,
+                borderRadius: '2px',
+                outline: 'none',
+                cursor: 'pointer',
+                marginTop: '4px',
+              }}
+            />
+          </div>
+
+          {/* ── Grout Color (Desktop) ── */}
+          <div>
+            <SectionLabel>Grout Color</SectionLabel>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              {GROUT_COLORS.map((gc) => {
+                const active = arraysEqual(tileConfig.groutColor, gc.rgb);
+                return (
+                  <button
+                    key={gc.label}
+                    title={gc.label}
+                    onClick={() => update({ groutColor: gc.rgb })}
+                    style={{
+                      width: '22px',
+                      height: '22px',
+                      borderRadius: '50%',
+                      background: rgbToHex(gc.rgb[0], gc.rgb[1], gc.rgb[2]),
+                      border: active ? `2px solid ${GOLD}` : `1px solid ${btnInactiveBorder}`,
+                      boxShadow: active ? `0 0 0 2px ${dark ? 'rgba(18,18,20,0.9)' : '#FAF8F5'}, 0 0 0 4px ${GOLD}` : 'none',
+                      cursor: 'pointer',
+                      transition: `all 0.25s ${EASE}`,
+                      outline: 'none',
+                      padding: 0,
+                      flexShrink: 0,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          {/* ── Layout Toggle (Desktop) ── */}
+          <div>
+            <SectionLabel>Layout</SectionLabel>
+            <div style={{
+              display: 'flex',
+              gap: '2px',
+              background: dark ? 'rgba(255,255,255,0.03)' : 'rgba(197,160,89,0.04)',
+              borderRadius: '100px',
+              padding: '3px',
+              border: `1px solid ${btnInactiveBorder}`
+            }}>
+              {['grid', 'brick'].map((l) => {
+                const active = tileConfig.layout === l;
+                const hovered = hoveredLayout === l;
+                return (
+                  <button
+                    key={l}
+                    onClick={() => update({ layout: l })}
+                    onMouseEnter={() => !isTouch && setHoveredLayout(l)}
+                    onMouseLeave={() => !isTouch && setHoveredLayout(null)}
+                    style={{
+                      flex: 1,
+                      fontFamily: '"Outfit", sans-serif',
+                      fontSize: '9px',
+                      fontWeight: 600,
+                      letterSpacing: '0.1em',
+                      textTransform: 'uppercase',
+                      color: active ? (dark ? '#101011' : '#FAF8F5') : (hovered ? textPrimary : textMuted),
+                      background: active ? GOLD : 'transparent',
+                      border: 'none',
+                      borderRadius: '100px',
+                      padding: '7px 12px',
+                      cursor: 'pointer',
+                      transition: `all 0.3s ${EASE}`,
+                      outline: 'none',
+                    }}
+                  >
+                    {l === 'grid' ? 'Stacked' : 'Brick'}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* ── Material / Texture (Desktop) ── */}
+          <div>
+            <SectionLabel>Material</SectionLabel>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              {MATERIALS.map((m) => {
+                // Determine active status dynamically
+                let active = false;
+                if (activeTab === 'floor') {
+                  active = floorTileConfig.textureSet === m.key;
+                } else {
+                  if (wallTarget === 'all') {
+                    active = wallTileConfig.textureLeft === m.key &&
+                             wallTileConfig.textureBackLeft === m.key &&
+                             wallTileConfig.textureBackRight === m.key;
+                  } else if (wallTarget === 'left') {
+                    active = wallTileConfig.textureLeft === m.key;
+                  } else if (wallTarget === 'backLeft') {
+                    active = wallTileConfig.textureBackLeft === m.key;
+                  } else if (wallTarget === 'backRight') {
+                    active = wallTileConfig.textureBackRight === m.key;
+                  }
+                }
+
+                const hovered = hoveredMat === m.key;
+
+                // Handle material selection dynamically
+                const handleSelect = () => {
+                  if (activeTab === 'floor') {
+                    onFloorConfigChange({ ...floorTileConfig, textureSet: m.key });
+                  } else {
+                    if (wallTarget === 'all') {
+                      onWallConfigChange({
+                        ...wallTileConfig,
+                        textureLeft: m.key,
+                        textureBackLeft: m.key,
+                        textureBackRight: m.key,
+                        textureSet: m.key,
+                      });
+                    } else if (wallTarget === 'left') {
+                      onWallConfigChange({
+                        ...wallTileConfig,
+                        textureLeft: m.key,
+                        textureSet: (m.key === wallTileConfig.textureBackLeft && m.key === wallTileConfig.textureBackRight) ? m.key : wallTileConfig.textureSet,
+                      });
+                    } else if (wallTarget === 'backLeft') {
+                      onWallConfigChange({
+                        ...wallTileConfig,
+                        textureBackLeft: m.key,
+                        textureSet: (wallTileConfig.textureLeft === m.key && m.key === wallTileConfig.textureBackRight) ? m.key : wallTileConfig.textureSet,
+                      });
+                    } else if (wallTarget === 'backRight') {
+                      onWallConfigChange({
+                        ...wallTileConfig,
+                        textureBackRight: m.key,
+                        textureSet: (wallTileConfig.textureLeft === wallTileConfig.textureBackLeft && wallTileConfig.textureBackLeft === m.key) ? m.key : wallTileConfig.textureSet,
+                      });
+                    }
+                  }
+                };
+
+                return (
+                  <div
+                    key={m.key}
+                    onClick={handleSelect}
+                    onMouseEnter={() => !isTouch && setHoveredMat(m.key)}
+                    onMouseLeave={() => !isTouch && setHoveredMat(null)}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '5px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{
+                      width: '48px',
+                      height: '48px',
+                      borderRadius: '10px',
+                      background: m.color,
+                      border: active ? `2px solid ${GOLD}` : `1px solid ${btnInactiveBorder}`,
+                      boxShadow: active ? `0 0 0 2px ${dark ? 'rgba(18,18,20,0.9)' : '#FAF8F5'}, 0 0 0 4px ${GOLD}` : 'none',
+                      transition: `all 0.3s ${EASE}`,
+                      transform: hovered ? 'scale(1.06)' : 'scale(1)',
+                    }} />
+                    <span style={{
+                      fontFamily: '"Outfit", sans-serif',
+                      fontSize: '8px',
+                      fontWeight: 500,
+                      letterSpacing: '0.06em',
+                      textTransform: 'uppercase',
+                      color: active ? GOLD : textMuted,
+                      transition: `color 0.3s ${EASE}`,
+                    }}>
+                      {m.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* ── Divider (Desktop only) ── */}
+      {!isMobile && <div style={{ height: '1px', background: dividerColor, margin: '4px 0' }} />}
 
       {/* ── Export Action Button ── */}
       <div>
@@ -483,7 +782,7 @@ export default function TileConfigurator({
             background: GOLD,
             border: 'none',
             borderRadius: '8px',
-            padding: '11px 10px',
+            padding: isMobile ? '8px 10px' : '11px 10px',
             cursor: 'pointer',
             boxShadow: dark ? 'none' : '0 4px 12px rgba(197, 160, 89, 0.2)',
             transition: `all 0.3s ${EASE}`,

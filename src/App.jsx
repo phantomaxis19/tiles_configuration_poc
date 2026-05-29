@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { OrbitControls, Environment } from '@react-three/drei';
@@ -10,12 +10,34 @@ import ShowroomScene from './scene/ShowroomScene.jsx';
 import TileConfigurator from './components/TileConfigurator.jsx';
 
 function CinematicIntro({ isLoaded, controlsRef }) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const animatingRef = useRef(false);
   
-  const startPos = new THREE.Vector3(7.88, 3.31, -6.80);
-  const endPos = new THREE.Vector3(5.64, 2.61, -4.86);
+  // Base desktop camera preset coordinates
+  const baseStart = new THREE.Vector3(7.88, 3.31, -6.80);
+  const baseEnd = new THREE.Vector3(5.64, 2.61, -4.86);
   const targetVal = new THREE.Vector3(0.05, 0.85, -0.02);
+
+  // Compute responsive camera positions dynamically based on screen aspect ratio
+  const startPos = useMemo(() => {
+    const p = baseStart.clone();
+    const aspect = size.width / size.height;
+    if (aspect < 1.0) {
+      const dir = p.clone().sub(targetVal);
+      p.copy(targetVal).addScaledVector(dir, 1.35);
+    }
+    return p;
+  }, [size.width, size.height]);
+
+  const endPos = useMemo(() => {
+    const p = baseEnd.clone();
+    const aspect = size.width / size.height;
+    if (aspect < 1.0) {
+      const dir = p.clone().sub(targetVal);
+      p.copy(targetVal).addScaledVector(dir, 1.35);
+    }
+    return p;
+  }, [size.width, size.height]);
 
   useEffect(() => {
     if (isLoaded) {
@@ -27,7 +49,7 @@ function CinematicIntro({ isLoaded, controlsRef }) {
       }
       animatingRef.current = true;
     }
-  }, [isLoaded, camera, controlsRef]);
+  }, [isLoaded, camera, controlsRef, startPos]);
 
   useFrame((state, delta) => {
     if (!animatingRef.current || !controlsRef.current) return;
@@ -100,6 +122,13 @@ function DebugLogger({ controlsRef, onUserInteract }) {
 export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isNightMode, setIsNightMode] = useState(false);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
   
   const [wallTileConfig, setWallTileConfig] = useState({
     tileWidth: 0.6,
@@ -160,10 +189,27 @@ export default function App() {
     controls.enabled = false;
     setActivePreset(preset.name);
 
+    // Calculate responsive camera position vector on portrait screens (aspect < 1.0)
+    const aspect = window.innerWidth / window.innerHeight;
+    let targetX = preset.pos[0];
+    let targetY = preset.pos[1];
+    let targetZ = preset.pos[2];
+
+    if (aspect < 1.0) {
+      const dx = preset.pos[0] - preset.lookAt[0];
+      const dy = preset.pos[1] - preset.lookAt[1];
+      const dz = preset.pos[2] - preset.lookAt[2];
+      
+      const scale = 1.35;
+      targetX = preset.lookAt[0] + dx * scale;
+      targetY = preset.lookAt[1] + dy * scale;
+      targetZ = preset.lookAt[2] + dz * scale;
+    }
+
     gsap.to(camera.position, {
-      x: preset.pos[0],
-      y: preset.pos[1],
-      z: preset.pos[2],
+      x: targetX,
+      y: targetY,
+      z: targetZ,
       duration: 1.8,
       ease: 'power3.inOut'
     });
@@ -233,11 +279,12 @@ export default function App() {
           onClick={() => setShowDimensions(!showDimensions)}
           style={{
             position: 'absolute',
-            top: '24px',
-            right: '240px',
+            top: isMobile ? '16px' : '24px',
+            left: isMobile ? '16px' : 'auto',
+            right: isMobile ? 'auto' : '240px',
             zIndex: 10,
-            width: '42px',
-            height: '42px',
+            width: isMobile ? '38px' : '42px',
+            height: isMobile ? '38px' : '42px',
             borderRadius: '50%',
             background: showDimensions 
               ? '#C5A059' 
@@ -269,15 +316,15 @@ export default function App() {
       {isLoaded && (
         <div style={{
           position: 'absolute',
-          top: '24px',
-          right: '24px',
+          top: isMobile ? '16px' : '24px',
+          right: isMobile ? '16px' : '24px',
           zIndex: 10,
           background: isNightMode ? 'rgba(20, 20, 21, 0.65)' : 'rgba(253, 251, 247, 0.65)',
           backdropFilter: 'blur(20px) saturate(160%)',
           WebkitBackdropFilter: 'blur(20px) saturate(160%)',
           border: isNightMode ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(197, 160, 89, 0.15)',
           borderRadius: '100px',
-          padding: '4px',
+          padding: isMobile ? '3px' : '4px',
           display: 'flex',
           gap: '2px',
           boxShadow: isNightMode ? '0 10px 40px rgba(0,0,0,0.5)' : '0 10px 40px rgba(197, 160, 89, 0.06)',
@@ -290,9 +337,9 @@ export default function App() {
               color: !isNightMode ? '#FAF8F5' : 'rgba(255, 255, 255, 0.45)',
               border: 'none',
               borderRadius: '100px',
-              padding: '10px 24px',
+              padding: isMobile ? '7px 16px' : '10px 24px',
               fontFamily: '"Outfit", sans-serif',
-              fontSize: '11px',
+              fontSize: isMobile ? '10px' : '11px',
               fontWeight: '600',
               letterSpacing: '0.08em',
               textTransform: 'uppercase',
@@ -317,9 +364,9 @@ export default function App() {
               color: isNightMode ? '#101011' : 'rgba(10, 10, 10, 0.45)',
               border: 'none',
               borderRadius: '100px',
-              padding: '10px 24px',
+              padding: isMobile ? '7px 16px' : '10px 24px',
               fontFamily: '"Outfit", sans-serif',
-              fontSize: '11px',
+              fontSize: isMobile ? '10px' : '11px',
               fontWeight: '600',
               letterSpacing: '0.08em',
               textTransform: 'uppercase',
@@ -342,16 +389,16 @@ export default function App() {
       {isLoaded && (
         <div style={{
           position: 'absolute',
-          top: '24px',
+          top: isMobile ? '82px' : '24px',
           left: '50%',
-          transform: 'translateX(-50%)',
+          transform: `translateX(-50%) ${isMobile ? 'scale(0.85)' : 'scale(1)'}`,
           zIndex: 10,
           background: isNightMode ? 'rgba(20, 20, 21, 0.65)' : 'rgba(253, 251, 247, 0.65)',
           backdropFilter: 'blur(20px) saturate(160%)',
           WebkitBackdropFilter: 'blur(20px) saturate(160%)',
           border: isNightMode ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(197, 160, 89, 0.15)',
           borderRadius: '100px',
-          padding: '4px 6px',
+          padding: isMobile ? '3px 4px' : '4px 6px',
           display: 'flex',
           gap: '4px',
           boxShadow: isNightMode ? '0 10px 40px rgba(0,0,0,0.5)' : '0 10px 40px rgba(197, 160, 89, 0.06)',
@@ -368,9 +415,9 @@ export default function App() {
                   color: active ? (isNightMode ? '#101011' : '#FAF8F5') : (isNightMode ? 'rgba(255, 255, 255, 0.45)' : 'rgba(10, 10, 10, 0.45)'),
                   border: 'none',
                   borderRadius: '100px',
-                  padding: '9px 18px',
+                  padding: isMobile ? '7px 12px' : '9px 18px',
                   fontFamily: '"Outfit", sans-serif',
-                  fontSize: '10px',
+                  fontSize: isMobile ? '9px' : '10px',
                   fontWeight: '600',
                   letterSpacing: '0.12em',
                   textTransform: 'uppercase',
