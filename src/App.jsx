@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import Loader from './components/Loader.jsx';
 import ShowroomScene from './scene/ShowroomScene.jsx';
+import TileConfigurator from './components/TileConfigurator.jsx';
 
 function CinematicIntro({ isLoaded, controlsRef }) {
   const { camera } = useThree();
@@ -83,6 +84,14 @@ function DebugLogger({ controlsRef }) {
 export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isNightMode, setIsNightMode] = useState(false);
+  const [tileConfig, setTileConfig] = useState({
+    tileWidth: 0.6,
+    tileHeight: 1.2,
+    groutWidth: 0.003,
+    groutColor: [0.29, 0.29, 0.29],
+    layout: 'brick',
+    textureSet: 'white',
+  });
   const controlsRef = useRef(null);
 
   const handleLoaderComplete = () => {
@@ -170,6 +179,15 @@ export default function App() {
         </div>
       )}
 
+      {/* Tile Configurator Panel */}
+      {isLoaded && (
+        <TileConfigurator
+          tileConfig={tileConfig}
+          onConfigChange={setTileConfig}
+          isNightMode={isNightMode}
+        />
+      )}
+
       {/* High-Performance 3D WebGL Canvas */}
       <Canvas
         id="webgl-canvas"
@@ -210,7 +228,7 @@ export default function App() {
         />
 
         {/* The Bathroom room structure and baseline materials */}
-        <ShowroomScene isNightMode={isNightMode} />
+        <ShowroomScene isNightMode={isNightMode} tileConfig={tileConfig} />
 
         {/*
           Bloom post-processing — always mounted.
