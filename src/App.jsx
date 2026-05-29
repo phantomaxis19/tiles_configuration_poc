@@ -15,8 +15,8 @@ function CinematicIntro({ isLoaded, controlsRef }) {
       controlsRef.current.enabled = false;
 
       // 2. Set far panoramic starting point (sweeping wide angle)
-      camera.position.set(0.5, 1.8, 5.5);
-      controlsRef.current.target.set(0.0, 0.8, 0.0);
+      camera.position.set(7.88, 3.31, -6.80);
+      controlsRef.current.target.set(0.05, 0.85, -0.02);
       controlsRef.current.update();
 
       // 3. GSAP Cinematic camera glide (Tuned for extremely smooth deceleration)
@@ -25,7 +25,7 @@ function CinematicIntro({ isLoaded, controlsRef }) {
         y: 2.61,
         z: -4.86,
         duration: 3.2,
-        ease: 'power3.inOut',
+        ease: 'power3.out', // Smooth single-direction deceleration
         onUpdate: () => {
           controlsRef.current.update();
         },
@@ -36,13 +36,13 @@ function CinematicIntro({ isLoaded, controlsRef }) {
         }
       });
 
-      // 5. GSAP target shift for an elegant parallax slide matching the custom viewpoint
+      // 5. Keep target static during dolly zoom to ensure a pristine linear track
       gsap.to(controlsRef.current.target, {
         x: 0.05,
         y: 0.85,
         z: -0.02,
         duration: 3.2,
-        ease: 'power3.inOut'
+        ease: 'power3.out'
       });
     }
   }, [isLoaded, camera, controlsRef]);
@@ -91,7 +91,7 @@ export default function App() {
         shadows
         dpr={[1, 1.5]} // Limit pixel ratio to 1.5 on high-DPI screens for fluid 60fps mobile execution
         gl={{ preserveDrawingBuffer: true, antialias: true }}
-        camera={{ fov: 40, near: 0.1, far: 100, position: [0.5, 1.8, 5.5] }}
+        camera={{ fov: 40, near: 0.1, far: 100, position: [7.88, 3.31, -6.80] }}
       >
         {/* Clean, Solid Studio Backdrop (Eliminates distorted panoramic background images) */}
         <color attach="background" args={['#FAF8F5']} />
