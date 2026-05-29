@@ -36,12 +36,24 @@ function arraysEqual(a, b) {
   return a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 }
 
-export default function TileConfigurator({ tileConfig, onConfigChange, isNightMode }) {
+export default function TileConfigurator({
+  wallTileConfig,
+  onWallConfigChange,
+  floorTileConfig,
+  onFloorConfigChange,
+  isNightMode
+}) {
+  const [activeTab, setActiveTab] = useState('wall'); // 'wall' or 'floor'
   const [hoveredSize, setHoveredSize] = useState(null);
   const [hoveredLayout, setHoveredLayout] = useState(null);
   const [hoveredMat, setHoveredMat] = useState(null);
+  const [hoveredTab, setHoveredTab] = useState(null);
 
   const dark = isNightMode;
+
+  // ── Tab specific resolution ──
+  const tileConfig = activeTab === 'wall' ? wallTileConfig : floorTileConfig;
+  const onConfigChange = activeTab === 'wall' ? onWallConfigChange : onFloorConfigChange;
 
   // ── Adaptive color tokens ──
   const panelBg    = dark ? 'rgba(18, 18, 20, 0.78)' : 'rgba(253, 251, 247, 0.78)';
@@ -57,7 +69,6 @@ export default function TileConfigurator({ tileConfig, onConfigChange, isNightMo
 
   const isActiveSize = (s) => tileConfig.tileWidth === s.w && tileConfig.tileHeight === s.h;
 
-  // ── Section Label ──
   const SectionLabel = ({ children }) => (
     <div style={{
       fontFamily: '"Outfit", sans-serif',
@@ -93,7 +104,7 @@ export default function TileConfigurator({ tileConfig, onConfigChange, isNightMo
       transition: `all 0.5s ${EASE}`,
       userSelect: 'none',
     }}>
-      {/* ── Panel Header ── */}
+      {/* ── Panel Header & Title ── */}
       <div>
         <div style={{
           fontFamily: '"Outfit", sans-serif',
@@ -107,6 +118,47 @@ export default function TileConfigurator({ tileConfig, onConfigChange, isNightMo
           Tile Studio
         </div>
         <div style={{ height: '1px', background: dividerColor }} />
+      </div>
+
+      {/* ── Tab Selector: Wall vs Floor ── */}
+      <div style={{
+        display: 'flex',
+        gap: '2px',
+        background: dark ? 'rgba(255,255,255,0.03)' : 'rgba(197,160,89,0.04)',
+        borderRadius: '100px',
+        padding: '3px',
+        border: `1px solid ${btnInactiveBorder}`
+      }}>
+        {['wall', 'floor'].map((tab) => {
+          const active = activeTab === tab;
+          const hovered = hoveredTab === tab;
+          return (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              onMouseEnter={() => setHoveredTab(tab)}
+              onMouseLeave={() => setHoveredTab(null)}
+              style={{
+                flex: 1,
+                fontFamily: '"Outfit", sans-serif',
+                fontSize: '9px',
+                fontWeight: 700,
+                letterSpacing: '0.15em',
+                textTransform: 'uppercase',
+                color: active ? (dark ? '#101011' : '#FAF8F5') : (hovered ? textPrimary : textMuted),
+                background: active ? GOLD : 'transparent',
+                border: 'none',
+                borderRadius: '100px',
+                padding: '8px 10px',
+                cursor: 'pointer',
+                transition: `all 0.3s ${EASE}`,
+                outline: 'none',
+              }}
+            >
+              {tab}
+            </button>
+          );
+        })}
       </div>
 
       {/* ── Tile Size ── */}
@@ -127,7 +179,7 @@ export default function TileConfigurator({ tileConfig, onConfigChange, isNightMo
                   fontSize: '10px',
                   fontWeight: active ? 600 : 500,
                   letterSpacing: '0.04em',
-                  color: active ? '#FAF8F5' : (hovered ? textPrimary : textMuted),
+                  color: active ? (dark ? '#101011' : '#FAF8F5') : (hovered ? textPrimary : textMuted),
                   background: active ? GOLD : (hovered ? btnInactiveBg : 'transparent'),
                   border: active ? 'none' : `1px solid ${btnInactiveBorder}`,
                   borderRadius: '8px',
@@ -218,6 +270,7 @@ export default function TileConfigurator({ tileConfig, onConfigChange, isNightMo
           background: dark ? 'rgba(255,255,255,0.03)' : 'rgba(197,160,89,0.04)',
           borderRadius: '100px',
           padding: '3px',
+          border: `1px solid ${btnInactiveBorder}`
         }}>
           {['grid', 'brick'].map((l) => {
             const active = tileConfig.layout === l;
@@ -231,11 +284,11 @@ export default function TileConfigurator({ tileConfig, onConfigChange, isNightMo
                 style={{
                   flex: 1,
                   fontFamily: '"Outfit", sans-serif',
-                  fontSize: '10px',
+                  fontSize: '9px',
                   fontWeight: 600,
                   letterSpacing: '0.1em',
                   textTransform: 'uppercase',
-                  color: active ? '#FAF8F5' : (hovered ? textPrimary : textMuted),
+                  color: active ? (dark ? '#101011' : '#FAF8F5') : (hovered ? textPrimary : textMuted),
                   background: active ? GOLD : 'transparent',
                   border: 'none',
                   borderRadius: '100px',

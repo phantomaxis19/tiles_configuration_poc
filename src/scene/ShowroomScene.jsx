@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useRef, useMemo } from 'react';
 import { useGLTF, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 
-export default function ShowroomScene({ isNightMode, tileConfig }) {
+export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileConfig }) {
   // ── 1. Load the Bathroom GLB Mesh ──
   const { scene } = useGLTF('/bathroom.glb');
 
@@ -43,8 +43,9 @@ export default function ShowroomScene({ isNightMode, tileConfig }) {
     '/textures/tile_mosaic_rough.webp'
   ]);
 
-  // Ref to hold compiled shader uniforms for reactive updates
-  const tileUniformsRef = useRef(null);
+  // Refs to hold compiled shader uniforms for wall and floor tiles reactively
+  const wallUniformsRef = useRef(null);
+  const floorUniformsRef = useRef(null);
 
   // Memoize texture sets for quick lookup
   const textureSets = useMemo(() => ({
@@ -88,15 +89,24 @@ export default function ShowroomScene({ isNightMode, tileConfig }) {
     });
   }, [wallDiff, wallNor, wallRough, porcDiff, porcNor, porcRough, potDiff, potNor, leafDiff, leafNor, leafRough, textureSets]);
 
-  // ── 3b. Reactively update tile shader uniforms when tileConfig changes ──
+  // ── 3b. Reactively update tile shader uniforms when configs change ──
   useLayoutEffect(() => {
-    if (!tileUniformsRef.current) return;
-    const u = tileUniformsRef.current;
-    u.uTileSize.value.set(tileConfig.tileWidth, tileConfig.tileHeight);
-    u.uGroutWidth.value = tileConfig.groutWidth;
-    u.uGroutColor.value.set(tileConfig.groutColor[0], tileConfig.groutColor[1], tileConfig.groutColor[2]);
-    u.uTileOffset.value = tileConfig.layout === 'brick' ? 0.5 : 0.0;
-  }, [tileConfig.tileWidth, tileConfig.tileHeight, tileConfig.groutWidth, tileConfig.groutColor, tileConfig.layout]);
+    if (!wallUniformsRef.current) return;
+    const u = wallUniformsRef.current;
+    u.uTileSize.value.set(wallTileConfig.tileWidth, wallTileConfig.tileHeight);
+    u.uGroutWidth.value = wallTileConfig.groutWidth;
+    u.uGroutColor.value.set(wallTileConfig.groutColor[0], wallTileConfig.groutColor[1], wallTileConfig.groutColor[2]);
+    u.uTileOffset.value = wallTileConfig.layout === 'brick' ? 0.5 : 0.0;
+  }, [wallTileConfig.tileWidth, wallTileConfig.tileHeight, wallTileConfig.groutWidth, wallTileConfig.groutColor, wallTileConfig.layout]);
+
+  useLayoutEffect(() => {
+    if (!floorUniformsRef.current) return;
+    const u = floorUniformsRef.current;
+    u.uTileSize.value.set(floorTileConfig.tileWidth, floorTileConfig.tileHeight);
+    u.uGroutWidth.value = floorTileConfig.groutWidth;
+    u.uGroutColor.value.set(floorTileConfig.groutColor[0], floorTileConfig.groutColor[1], floorTileConfig.groutColor[2]);
+    u.uTileOffset.value = floorTileConfig.layout === 'brick' ? 0.5 : 0.0;
+  }, [floorTileConfig.tileWidth, floorTileConfig.tileHeight, floorTileConfig.groutWidth, floorTileConfig.groutColor, floorTileConfig.layout]);
 
   // ── 4. Apply Materials on Mesh Traverse ──
   useLayoutEffect(() => {
@@ -257,144 +267,119 @@ export default function ShowroomScene({ isNightMode, tileConfig }) {
       envMapIntensity: 0.25 * envScale
     });
 
-    // ── TILE MATERIAL WITH PROCEDURAL GROUT SHADER ──
-    const activeSet = textureSets[tileConfig.textureSet] || textureSets.white;
+    // ── Helper to build shader-injected tile materials ──
+    const createTileMaterial = (config, uniformsRef, namePrefix) => {
+      const activeSet = textureSets[config.textureSet] || textureSets.white;
 
-    const baselineTileMaterial = new THREE.MeshPhysicalMaterial({
-      map: activeSet.diff,
-      normalMap: activeSet.nor,
-      roughnessMap: activeSet.rough,
-      roughness: 0.08,
-      metalness: 0.0,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.03,
-      normalScale: new THREE.Vector2(0.6, 0.6),
-      envMapIntensity: 0.8 * envScale
-    });
+      const mat = new THREE.MeshPhysicalMaterial({
+        map: activeSet.diff,
+        normalMap: activeSet.nor,
+        roughnessMap: activeSet.rough,
+        roughness: 0.08,
+        metalness: 0.0,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.03,
+        normalScale: new THREE.Vector2(0.6, 0.6),
+        envMapIntensity: 0.8 * envScale
+      });
 
-    // Shader uniforms for the tile grid
-    const tileUniforms = {
-      uTileSize:   { value: new THREE.Vector2(tileConfig.tileWidth, tileConfig.tileHeight) },
-      uGroutWidth: { value: tileConfig.groutWidth },
-      uGroutColor: { value: new THREE.Vector3(tileConfig.groutColor[0], tileConfig.groutColor[1], tileConfig.groutColor[2]) },
-      uTileOffset: { value: tileConfig.layout === 'brick' ? 0.5 : 0.0 },
+      const tileUniforms = {
+        uTileSize:   { value: new THREE.Vector2(config.tileWidth, config.tileHeight) },
+        uGroutWidth: { value: config.groutWidth },
+        uGroutColor: { value: new THREE.Vector3(config.groutColor[0], config.groutColor[1], config.groutColor[2]) },
+        uTileOffset: { value: config.layout === 'brick' ? 0.5 : 0.0 },
+      };
+
+      mat.customProgramCacheKey = () => `tile_grid_${namePrefix}_${config.textureSet}`;
+
+      mat.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, tileUniforms);
+        uniformsRef.current = shader.uniforms;
+
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <common>',
+          `
+          #include <common>
+          varying vec3 vWorldPosition;
+          varying vec3 vWorldNormal_custom;
+          `
+        );
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <project_vertex>',
+          `
+          #include <project_vertex>
+          vec4 worldPos4 = modelMatrix * vec4(transformed, 1.0);
+          vWorldPosition = worldPos4.xyz;
+          vWorldNormal_custom = normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz);
+          `
+        );
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <common>',
+          `
+          #include <common>
+          varying vec3 vWorldPosition;
+          varying vec3 vWorldNormal_custom;
+          uniform vec2 uTileSize;
+          uniform float uGroutWidth;
+          uniform vec3 uGroutColor;
+          uniform float uTileOffset;
+
+          float groutMask = 0.0;
+          `
+        );
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          `
+          #include <color_fragment>
+
+          vec3 absN = abs(vWorldNormal_custom);
+          vec2 tileUV;
+          if (absN.y > absN.x && absN.y > absN.z) {
+            tileUV = vWorldPosition.xz;
+          } else if (absN.x > absN.z) {
+            tileUV = vWorldPosition.zy;
+          } else {
+            tileUV = vWorldPosition.xy;
+          }
+
+          vec2 tileCoord = tileUV / uTileSize;
+
+          if (uTileOffset > 0.01) {
+            float row = floor(tileCoord.y);
+            tileCoord.x += uTileOffset * mod(row, 2.0);
+          }
+
+          vec2 f = fract(tileCoord);
+          vec2 groutHalf = (uGroutWidth * 0.5) / uTileSize;
+          vec2 fw = fwidth(tileCoord);
+
+          float gx = 1.0 - smoothstep(groutHalf.x - fw.x, groutHalf.x + fw.x, f.x)
+                         + smoothstep(1.0 - groutHalf.x - fw.x, 1.0 - groutHalf.x + fw.x, f.x);
+          float gy = 1.0 - smoothstep(groutHalf.y - fw.y, groutHalf.y + fw.y, f.y)
+                         + smoothstep(1.0 - groutHalf.y - fw.y, 1.0 - groutHalf.y + fw.y, f.y);
+
+          groutMask = clamp(gx + gy, 0.0, 1.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, uGroutColor, groutMask);
+          `
+        );
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <roughnessmap_fragment>',
+          `
+          #include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor, 0.85, groutMask);
+          `
+        );
+      };
+
+      return mat;
     };
 
-    baselineTileMaterial.customProgramCacheKey = () => `tile_grid_${tileConfig.textureSet}`;
-
-    baselineTileMaterial.onBeforeCompile = (shader) => {
-      // Merge custom uniforms into shader
-      Object.assign(shader.uniforms, tileUniforms);
-
-      // Store ref for reactive updates
-      tileUniformsRef.current = shader.uniforms;
-
-      // ── VERTEX SHADER: inject world position and world normal varyings ──
-      shader.vertexShader = shader.vertexShader.replace(
-        '#include <common>',
-        `
-        #include <common>
-        varying vec3 vWorldPosition;
-        varying vec3 vWorldNormal_custom;
-        `
-      );
-      shader.vertexShader = shader.vertexShader.replace(
-        '#include <project_vertex>',
-        `
-        #include <project_vertex>
-        vec4 worldPos4 = modelMatrix * vec4(transformed, 1.0);
-        vWorldPosition = worldPos4.xyz;
-        vWorldNormal_custom = normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz);
-        `
-      );
-
-      // ── FRAGMENT SHADER: inject varyings, uniforms, and groutMask declaration ──
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <common>',
-        `
-        #include <common>
-        varying vec3 vWorldPosition;
-        varying vec3 vWorldNormal_custom;
-        uniform vec2 uTileSize;
-        uniform float uGroutWidth;
-        uniform vec3 uGroutColor;
-        uniform float uTileOffset;
-
-        // Shared grout mask: 1.0 = grout, 0.0 = tile face
-        float groutMask = 0.0;
-        `
-      );
-
-      // ── FRAGMENT SHADER: compute tile grid and grout mask after texture sampling ──
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-        #include <color_fragment>
-
-        // Triplanar UV projection: pick the 2D plane based on dominant world normal axis
-        vec3 absN = abs(vWorldNormal_custom);
-        vec2 tileUV;
-        if (absN.y > absN.x && absN.y > absN.z) {
-          // Floor / ceiling — project onto XZ
-          tileUV = vWorldPosition.xz;
-        } else if (absN.x > absN.z) {
-          // Side wall (left/right) — project onto ZY
-          tileUV = vWorldPosition.zy;
-        } else {
-          // Back/front wall — project onto XY
-          tileUV = vWorldPosition.xy;
-        }
-
-        // Convert world-space meters to tile-grid coordinates
-        vec2 tileCoord = tileUV / uTileSize;
-
-        // Brick / running-bond offset: shift every other row by half a tile width
-        if (uTileOffset > 0.01) {
-          float row = floor(tileCoord.y);
-          tileCoord.x += uTileOffset * mod(row, 2.0);
-        }
-
-        // Fractional position within the current tile cell [0..1]
-        vec2 f = fract(tileCoord);
-
-        // Grout half-width in tile-coordinate space
-        vec2 groutHalf = (uGroutWidth * 0.5) / uTileSize;
-
-        // Antialiased grout lines using fwidth for screen-space derivatives
-        vec2 fw = fwidth(tileCoord);
-
-        // Distance from nearest tile edge (0 or 1 boundary)
-        float gx = 1.0 - smoothstep(groutHalf.x - fw.x, groutHalf.x + fw.x, f.x)
-                       + smoothstep(1.0 - groutHalf.x - fw.x, 1.0 - groutHalf.x + fw.x, f.x);
-        float gy = 1.0 - smoothstep(groutHalf.y - fw.y, groutHalf.y + fw.y, f.y)
-                       + smoothstep(1.0 - groutHalf.y - fw.y, 1.0 - groutHalf.y + fw.y, f.y);
-
-        groutMask = clamp(gx + gy, 0.0, 1.0);
-
-        // Override diffuse color in grout areas
-        diffuseColor.rgb = mix(diffuseColor.rgb, uGroutColor, groutMask);
-        `
-      );
-
-      // ── FRAGMENT SHADER: roughness disruption — matte grout vs glossy tile ──
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <roughnessmap_fragment>',
-        `
-        #include <roughnessmap_fragment>
-        // Grout: rough matte cement (0.85) | Tile: smooth glazed (from roughnessMap, typically ~0.06)
-        roughnessFactor = mix(roughnessFactor, 0.85, groutMask);
-        `
-      );
-
-      // ── FRAGMENT SHADER: clearcoat disruption — no glaze on grout ──
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <clearcoat_pars_fragment>',
-        `
-        #include <clearcoat_pars_fragment>
-        // Note: clearcoat masking applied via material.clearcoat uniform override below
-        `
-      );
-    };
+    // Instantiate separate wall and floor tile materials
+    const wallTileMaterial = createTileMaterial(wallTileConfig, wallUniformsRef, 'wall');
+    const floorTileMaterial = createTileMaterial(floorTileConfig, floorUniformsRef, 'floor');
 
     // Warm Emissive LED Architectural Strip Material
     const luminousStripMaterial = new THREE.MeshPhysicalMaterial({
@@ -409,7 +394,6 @@ export default function ShowroomScene({ isNightMode, tileConfig }) {
     scene.traverse((child) => {
       if (!child.isMesh) return;
 
-      // Enable soft shadow mapping
       child.castShadow = true;
       child.receiveShadow = true;
 
@@ -417,9 +401,13 @@ export default function ShowroomScene({ isNightMode, tileConfig }) {
       const parentName = (child.parent?.name || '').toLowerCase();
       const has = (term) => name.includes(term) || parentName.includes(term);
 
-      // ── 0. Tiles (Wall Tiles & Floor Tiles) -> Procedural Grout Tile Material ──
-      if (has('tile')) {
-        child.material = baselineTileMaterial;
+      // ── 0. Separate Floor vs Wall Tiles ──
+      if (has('floor_tile')) {
+        child.material = floorTileMaterial;
+        return;
+      }
+      if (has('tile') || has('wall_tile')) {
+        child.material = wallTileMaterial;
         return;
       }
 
@@ -504,7 +492,7 @@ export default function ShowroomScene({ isNightMode, tileConfig }) {
       // Default fallback
       child.material = plasterMaterial;
     });
-  }, [scene, wallDiff, wallNor, wallRough, potDiff, potNor, porcDiff, porcNor, porcRough, leafDiff, leafNor, leafRough, isNightMode, tileConfig.textureSet, textureSets]);
+  }, [scene, wallDiff, wallNor, wallRough, potDiff, potNor, porcDiff, porcNor, porcRough, leafDiff, leafNor, leafRough, isNightMode, textureSets, wallTileConfig.textureSet, floorTileConfig.textureSet]);
 
   return <primitive object={scene} rotation={[0, Math.PI / 2, 0]} />;
 }

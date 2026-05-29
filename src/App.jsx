@@ -84,13 +84,21 @@ function DebugLogger({ controlsRef }) {
 export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isNightMode, setIsNightMode] = useState(false);
-  const [tileConfig, setTileConfig] = useState({
+  const [wallTileConfig, setWallTileConfig] = useState({
     tileWidth: 0.6,
     tileHeight: 1.2,
     groutWidth: 0.003,
     groutColor: [0.29, 0.29, 0.29],
     layout: 'brick',
     textureSet: 'white',
+  });
+  const [floorTileConfig, setFloorTileConfig] = useState({
+    tileWidth: 0.6,
+    tileHeight: 0.6,
+    groutWidth: 0.002,
+    groutColor: [0.29, 0.29, 0.29],
+    layout: 'grid',
+    textureSet: 'brown',
   });
   const controlsRef = useRef(null);
 
@@ -182,8 +190,10 @@ export default function App() {
       {/* Tile Configurator Panel */}
       {isLoaded && (
         <TileConfigurator
-          tileConfig={tileConfig}
-          onConfigChange={setTileConfig}
+          wallTileConfig={wallTileConfig}
+          onWallConfigChange={setWallTileConfig}
+          floorTileConfig={floorTileConfig}
+          onFloorConfigChange={setFloorTileConfig}
           isNightMode={isNightMode}
         />
       )}
@@ -228,7 +238,11 @@ export default function App() {
         />
 
         {/* The Bathroom room structure and baseline materials */}
-        <ShowroomScene isNightMode={isNightMode} tileConfig={tileConfig} />
+        <ShowroomScene 
+          isNightMode={isNightMode} 
+          wallTileConfig={wallTileConfig} 
+          floorTileConfig={floorTileConfig} 
+        />
 
         {/*
           Bloom post-processing — always mounted.
