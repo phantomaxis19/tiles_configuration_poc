@@ -637,12 +637,15 @@ export default function App() {
             }}>
               
               {/* Wall Tile Specifications */}
-              <div style={{
-                border: '1px solid rgba(197, 160, 89, 0.15)',
-                borderRadius: '8px',
-                padding: '12px 14px',
-                background: '#FAF8F5'
-              }}>
+              <div 
+                className="print-avoid-break"
+                style={{
+                  border: '1px solid rgba(197, 160, 89, 0.15)',
+                  borderRadius: '8px',
+                  padding: '12px 14px',
+                  background: '#FAF8F5'
+                }}
+              >
                 <h3 style={{
                   fontFamily: '"Outfit", sans-serif',
                   fontSize: '10px',
@@ -673,12 +676,15 @@ export default function App() {
               </div>
 
               {/* Floor Tile Specifications */}
-              <div style={{
-                border: '1px solid rgba(197, 160, 89, 0.15)',
-                borderRadius: '8px',
-                padding: '12px 14px',
-                background: '#FAF8F5'
-              }}>
+              <div 
+                className="print-avoid-break"
+                style={{
+                  border: '1px solid rgba(197, 160, 89, 0.15)',
+                  borderRadius: '8px',
+                  padding: '12px 14px',
+                  background: '#FAF8F5'
+                }}
+              >
                 <h3 style={{
                   fontFamily: '"Outfit", sans-serif',
                   fontSize: '10px',
