@@ -57,8 +57,8 @@ export default function Loader({ onComplete }) {
       // 2. Heavy, slow vertical curtain slide-up with a brief dramatic pause (delay: 0.3s)
       tl.to(containerRef.current, {
         yPercent: -100,
-        duration: 2.6,
-        ease: 'power4.inOut',
+        duration: 2.2,
+        ease: 'power2.out',
         delay: 0.3,
         onStart: () => {
           // Trigger the camera zoom glide concurrently as the curtain begins lifting!
