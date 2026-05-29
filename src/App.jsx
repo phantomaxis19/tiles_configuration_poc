@@ -182,17 +182,17 @@ export default function App() {
         <color attach="background" args={[isNightMode ? '#101011' : '#FAF8F5']} />
 
         {/* Soft, photorealistic ambient lighting (Dynamic for Day/Night) */}
-        {/* Night: near-zero so emissive strips are the ONLY visible light source */}
+        {/* Night: low warm ambient light simulating light scattered from the orange strips */}
         <ambientLight 
-          intensity={isNightMode ? 0.01 : 0.5} 
+          intensity={isNightMode ? 0.06 : 0.5} 
           color={isNightMode ? '#FFE6C2' : '#FFFFFF'} 
         />
         
         {/* Soft key-light for architectural shadow depth (Dynamic for Day/Night) */}
-        {/* Night: almost killed — strips must dominate */}
+        {/* Night: dim cool key light representing soft moonlight or skylight */}
         <directionalLight
           position={isNightMode ? [-4, 5, -4] : [4, 6, 4]}
-          intensity={isNightMode ? 0.04 : 1.0}
+          intensity={isNightMode ? 0.12 : 1.0}
           color={isNightMode ? '#A2B5CD' : '#FFFFFF'}
           castShadow
           shadow-mapSize={[1024, 1024]}

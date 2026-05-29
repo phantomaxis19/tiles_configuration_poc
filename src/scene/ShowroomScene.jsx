@@ -66,6 +66,7 @@ export default function ShowroomScene({ isNightMode }) {
       roughness: 0.9,
       metalness: 0.0,
       normalScale: new THREE.Vector2(0.5, 0.5), // Subtle plaster bump depth
+      envMapIntensity: 0.2 * envScale
     });
 
     // Travertine Vase/Pot Material
@@ -74,12 +75,10 @@ export default function ShowroomScene({ isNightMode }) {
       normalMap: potNor,
       roughness: 0.85,
       metalness: 0.0,
-      normalScale: new THREE.Vector2(0.8, 0.8) // Tactile porous stone relief
+      normalScale: new THREE.Vector2(0.8, 0.8), // Tactile porous stone relief
+      envMapIntensity: 0.3 * envScale
     });
 
-    // Premium Satin-Glaze Procedural 3D White Marble Material (Tub, Toilet, Washbasin)
-    // We use a high-fidelity satin-matte base to make the procedural veins clearly visible,
-    // and soft, quiet reflections to prevent harsh, distorted environment reflections from looking like stripes!
     const porcelainMaterial = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#FFFFFF'),
       roughness: 0.18,          // Soft satin-matte base prevents reflection washouts
@@ -87,15 +86,10 @@ export default function ShowroomScene({ isNightMode }) {
       clearcoat: 0.3,           // Subtle, highly realistic luxury glaze
       clearcoatRoughness: 0.1,  // Softens mirror reflections
       envMapIntensity: 0.35 * envScale, // Quieter environment reflections allow the orange glow to reflect beautifully
-      // Night mode: subtle self-luminosity to prevent ceramic going pitch black with minimal scene light.
-      // Real white glazed ceramic reflects ambient photons even in very dark rooms — this mimics that.
-      emissive: new THREE.Color('#FFFFFF'),
-      emissiveIntensity: isNightMode ? 0.12 : 0.0,
     });
 
     // CRITICAL: Force a unique WebGL program cache key so Three.js compiles this as a separate program.
-    // We include isNightMode so day and night get distinct compiled shaders (different emissive state).
-    porcelainMaterial.customProgramCacheKey = () => `procedural_marble_${isNightMode ? 'night' : 'day'}`;
+    porcelainMaterial.customProgramCacheKey = () => 'procedural_marble';
 
     porcelainMaterial.onBeforeCompile = (shader) => {
       // 1. Inject Local Position Varying in Vertex Shader
@@ -232,7 +226,8 @@ export default function ShowroomScene({ isNightMode }) {
       metalness: 0.0,
       transmission: 0.35, // Glowing backlit translucency
       thickness: 0.08,
-      side: THREE.DoubleSide
+      side: THREE.DoubleSide,
+      envMapIntensity: 0.25 * envScale
     });
 
     // Clean Vitrified Tile Baseline Material (Pre-texture placeholder with premium glazed gloss)
