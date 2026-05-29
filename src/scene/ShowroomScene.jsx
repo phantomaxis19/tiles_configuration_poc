@@ -267,110 +267,95 @@ export default function ShowroomScene({ isNightMode }) {
       child.castShadow = true;
       child.receiveShadow = true;
 
-      const name = (child.name || '').toLowerCase();
+      const name       = (child.name        || '').toLowerCase();
+      // parent name check: when a node has >1 primitive, Three.js creates a Group
+      // and the Mesh children get auto-generated names like "Cube.011_0".
+      // Checking the parent's name catches those cases too.
+      const parentName = (child.parent?.name || '').toLowerCase();
+
+      // Helper: matches if EITHER the mesh name OR its parent group name contains the term
+      const has = (term) => name.includes(term) || parentName.includes(term);
 
       // ── 0. Tiles (Wall Tiles & Floor Tiles) -> Clean Glazed Tile Baseline ──
-      // CRITICAL: We check this at the very beginning to absolutely guarantee no other checks (like wall/plaster) ever match it!
-      if (name.includes('tile')) {
+      // CRITICAL: checked first so nothing else can steal tile meshes
+      if (has('tile')) {
         child.material = baselineTileMaterial;
         return;
       }
 
       // ── A. Flush Buttons & Plates / Metal Controls -> Gold ──
-      // Note: We only target controls/plates/buttons here, never the seat itself
-      if (
-        name.includes('button') || 
-        name.includes('control') || 
-        name.includes('plate') || 
-        name.includes('flush_button')
-      ) {
+      if (has('button') || has('control') || has('plate') || has('flush_button')) {
         child.material = goldMaterial;
         return;
       }
 
       // ── B. Faucets, Showers, Valves, Glass Tracks, Riser Rails & Window Frames -> Gold ──
       if (
-        name.includes('tap') ||
-        name.includes('shower') ||
-        name.includes('hose') ||
-        name.includes('faucet') ||
-        name.includes('rail') ||
-        name.includes('handle') ||
-        name.includes('frame') ||
-        name.includes('cylinder') ||
-        name.includes('circle') ||
-        name.includes('holder') ||
-        name.includes('nurbspath')
+        has('tap')       || has('shower')    || has('hose')   ||
+        has('faucet')    || has('rail')      || has('handle') ||
+        has('frame')     || has('cylinder')  || has('circle') ||
+        has('holder')    || has('nurbspath')
       ) {
         child.material = goldMaterial;
         return;
       }
 
-      // ── C. Bathtub, Toilet Body, Wash Basin, Flush Seat, Tub Org, & Body -> Ceramic White (Porcelain) ──
+      // ── C. Bathtub, Toilet Body & Seat, Wash Basin -> Procedural White Marble / Porcelain ──
+      // Explicit node-name exact matches first (most reliable), then substring fallbacks.
+      // Parent-name check handles the multi-primitive Group case (tub org → 3 child meshes).
       if (
-        name.includes('toilet') ||
-        name.includes('tub') ||
-        name.includes('wash') ||
-        name.includes('basin') ||
-        name.includes('sink') ||
-        name.includes('seat') ||
-        name.includes('body') ||
-        name.includes('tub org') ||
-        name.includes('tub_org')
+        name === 'body'      || name === 'washbasin' || name === 'seat'   ||
+        name === 'tub org'   || name === 'tub_org'   ||
+        has('toilet')        || has('tub')           || has('wash')       ||
+        has('basin')         || has('sink')
       ) {
         child.material = porcelainMaterial;
         return;
       }
 
       // ── D. Glass Enclosures & Windows -> Realistic Architectural Tint Glass ──
-      if (name.includes('glass') || name.includes('panel')) {
+      if (has('glass') || has('panel')) {
         child.material = luxuryGlassMaterial;
         return;
       }
 
       // ── E. Mirrors ──
-      if (name.includes('mirror')) {
+      if (has('mirror')) {
         child.material = mirrorMaterial;
         return;
       }
 
       // ── F. Plant Pot / Vase -> Travertine ──
-      if (name.includes('pot') || name.includes('vase') || name.includes('clay')) {
+      if (has('pot') || has('vase') || has('clay')) {
         child.material = travertineMaterial;
         return;
       }
 
       // ── G. Foliage (Plant Leaves) ──
-      if (name.includes('leaf') || name.includes('plant') || name.includes('monstera')) {
+      if (has('leaf') || has('plant') || has('monstera')) {
         child.material = leafMaterial;
         return;
       }
 
       // ── H. Luminous LED Architectural Backlight Strips ──
-      if (name.includes('luminous') || name.includes('strip')) {
+      if (has('luminous') || has('strip')) {
         child.material = luminousStripMaterial;
         return;
       }
 
       // ── I. Left Wall, Right Wall, Back Wall, Floor Base -> Plaster Wall Texture ──
-      // CRITICAL: Double-locked check to NEVER apply plaster wall texture to meshes with the "tile" word!
+      // Double-locked: never apply plaster to anything with 'tile' in name or parent
       if (
-        !name.includes('tile') &&
-        (
-          name.includes('left_wall') ||
-          name.includes('right_wall') ||
-          name.includes('back_wall') ||
-          name.includes('floor_base') ||
-          name.includes('floorbase') ||
-          name.includes('wall')
-        )
+        !has('tile') &&
+        (has('left_wall') || has('right_wall') || has('back_wall') ||
+         has('floor_base') || has('floorbase') || has('wall'))
       ) {
         child.material = plasterMaterial;
         return;
       }
 
       // ── J. Vanity Base / Wood Details ──
-      if (name.includes('vanity') || name.includes('cabinet') || name.includes('wood')) {
+      if (has('vanity') || has('cabinet') || has('wood')) {
         child.material = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color('#E3DCCF'),
           roughness: 0.65,
