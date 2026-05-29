@@ -41,7 +41,8 @@ export default function TileConfigurator({
   onWallConfigChange,
   floorTileConfig,
   onFloorConfigChange,
-  isNightMode
+  isNightMode,
+  onExportClick
 }) {
   const [activeTab, setActiveTab] = useState('wall'); // 'wall' or 'floor'
   const [hoveredSize, setHoveredSize] = useState(null);
@@ -351,6 +352,42 @@ export default function TileConfigurator({
             );
           })}
         </div>
+      </div>
+
+      {/* ── Divider ── */}
+      <div style={{ height: '1px', background: dividerColor, margin: '4px 0' }} />
+
+      {/* ── Export Action Button ── */}
+      <div>
+        <button
+          onClick={onExportClick}
+          style={{
+            width: '100%',
+            fontFamily: '"Outfit", sans-serif',
+            fontSize: '10px',
+            fontWeight: 700,
+            letterSpacing: '0.15em',
+            textTransform: 'uppercase',
+            color: dark ? '#101011' : '#FAF8F5',
+            background: GOLD,
+            border: 'none',
+            borderRadius: '8px',
+            padding: '11px 10px',
+            cursor: 'pointer',
+            boxShadow: dark ? 'none' : '0 4px 12px rgba(197, 160, 89, 0.2)',
+            transition: `all 0.3s ${EASE}`,
+            outline: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px'
+          }}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          Export Design
+        </button>
       </div>
     </div>
   );
