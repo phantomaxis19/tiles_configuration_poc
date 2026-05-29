@@ -12,18 +12,16 @@ function CinematicIntro({ isLoaded, controlsRef }) {
   const { camera } = useThree();
   const animatingRef = useRef(false);
   
-  // Collinear starting and target positions
   const startPos = new THREE.Vector3(7.88, 3.31, -6.80);
   const endPos = new THREE.Vector3(5.64, 2.61, -4.86);
   const targetVal = new THREE.Vector3(0.05, 0.85, -0.02);
 
   useEffect(() => {
     if (isLoaded) {
-      // 1. Instantly set camera to the far panoramic start position
       camera.position.copy(startPos);
       if (controlsRef.current) {
         controlsRef.current.target.copy(targetVal);
-        controlsRef.current.enabled = false; // Lock OrbitControls during the cinematic transition
+        controlsRef.current.enabled = false;
         controlsRef.current.update();
       }
       animatingRef.current = true;
@@ -33,8 +31,6 @@ function CinematicIntro({ isLoaded, controlsRef }) {
   useFrame((state, delta) => {
     if (!animatingRef.current || !controlsRef.current) return;
 
-    // 2. Hardware-accelerated, frame-rate independent dampening (smooth organic landing)
-    // We damp X, Y, Z based on delta-time to guarantee identical speed across 60Hz, 90Hz, and 120Hz screens
     camera.position.x = THREE.MathUtils.damp(camera.position.x, endPos.x, 2.8, delta);
     camera.position.y = THREE.MathUtils.damp(camera.position.y, endPos.y, 2.8, delta);
     camera.position.z = THREE.MathUtils.damp(camera.position.z, endPos.z, 2.8, delta);
@@ -45,7 +41,6 @@ function CinematicIntro({ isLoaded, controlsRef }) {
 
     controlsRef.current.update();
 
-    // 3. Check distance to final target. Once close, lock position and hand controls back to user.
     const dist = camera.position.distanceTo(endPos);
     if (dist < 0.015) {
       camera.position.copy(endPos);
@@ -104,6 +99,7 @@ function DebugLogger({ controlsRef, onUserInteract }) {
 export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isNightMode, setIsNightMode] = useState(false);
+  
   const [wallTileConfig, setWallTileConfig] = useState({
     tileWidth: 0.6,
     tileHeight: 1.2,
@@ -112,6 +108,7 @@ export default function App() {
     layout: 'brick',
     textureSet: 'white',
   });
+  
   const [floorTileConfig, setFloorTileConfig] = useState({
     tileWidth: 0.6,
     tileHeight: 0.6,
@@ -120,7 +117,11 @@ export default function App() {
     layout: 'grid',
     textureSet: 'brown',
   });
+  
   const [activePreset, setActivePreset] = useState('Panoramic');
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [capturedScreenshot, setCapturedScreenshot] = useState(null);
+  
   const controlsRef = useRef(null);
 
   const presets = [
@@ -151,7 +152,6 @@ export default function App() {
     if (!controls) return;
     const camera = controls.object;
 
-    // Temporarily lock OrbitControls to prevent collision during animation
     controls.enabled = false;
     setActivePreset(preset.name);
 
@@ -182,6 +182,41 @@ export default function App() {
     setIsLoaded(true);
   };
 
+  // ── Capture and Open Export Modal ──
+  const handleExportTrigger = () => {
+    const canvas = document.getElementById('webgl-canvas');
+    if (canvas) {
+      const dataUrl = canvas.toDataURL('image/png');
+      setCapturedScreenshot(dataUrl);
+      setShowExportModal(true);
+    }
+  };
+
+  // ── Download PNG image directly ──
+  const downloadPng = () => {
+    if (!capturedScreenshot) return;
+    const link = document.createElement('a');
+    link.download = `orientbell-showroom-design-${Date.now()}.png`;
+    link.href = capturedScreenshot;
+    link.click();
+  };
+
+  // ── Trigger Print for Spec Sheet (Save as PDF) ──
+  const printPdf = () => {
+    setShowExportModal(false);
+    // Allow React state modal to close cleanly before triggering print dialog
+    setTimeout(() => {
+      window.print();
+    }, 200);
+  };
+
+  const getGroutColorName = (rgb) => {
+    if (rgb[0] > 0.9) return 'Ivory White';
+    if (rgb[0] > 0.8) return 'Warm Cream';
+    if (rgb[0] > 0.6) return 'Soft Gold';
+    return 'Charcoal Grey';
+  };
+
   return (
     <div style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden' }}>
       
@@ -206,7 +241,6 @@ export default function App() {
           boxShadow: isNightMode ? '0 10px 40px rgba(0,0,0,0.5)' : '0 10px 40px rgba(197, 160, 89, 0.06)',
           transition: 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
         }}>
-          {/* Day Mode Button */}
           <button
             onClick={() => setIsNightMode(false)}
             style={{
@@ -234,7 +268,6 @@ export default function App() {
             Day
           </button>
 
-          {/* Night Mode Button */}
           <button
             onClick={() => setIsNightMode(true)}
             style={{
@@ -319,7 +352,347 @@ export default function App() {
           floorTileConfig={floorTileConfig}
           onFloorConfigChange={setFloorTileConfig}
           isNightMode={isNightMode}
+          onExportClick={handleExportTrigger}
         />
+      )}
+
+      {/* Glassmorphic Central Export Format Selection Modal */}
+      {showExportModal && capturedScreenshot && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 100,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: 'rgba(16, 16, 17, 0.65)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+          transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)'
+        }}>
+          <div style={{
+            background: isNightMode ? '#18181A' : '#FAF8F5',
+            border: isNightMode ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(197, 160, 89, 0.2)',
+            borderRadius: '20px',
+            padding: '32px 28px',
+            width: '460px',
+            maxWidth: '90vw',
+            boxShadow: '0 24px 60px rgba(0,0,0,0.4)',
+            position: 'relative',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center'
+          }}>
+            {/* Close Button */}
+            <button 
+              onClick={() => setShowExportModal(false)}
+              style={{
+                position: 'absolute',
+                top: '20px',
+                right: '20px',
+                background: 'transparent',
+                border: 'none',
+                color: isNightMode ? 'rgba(255,255,255,0.4)' : '#7E7368',
+                cursor: 'pointer',
+                outline: 'none'
+              }}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+
+            {/* Header */}
+            <h2 style={{
+              fontFamily: '"Cormorant Garamond", Georgia, serif',
+              fontSize: '24px',
+              fontWeight: 300,
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+              color: isNightMode ? '#FFFFFF' : '#2C2520',
+              margin: '0 0 6px 0'
+            }}>Export Design</h2>
+            
+            <p style={{
+              fontFamily: '"Outfit", sans-serif',
+              fontSize: '11px',
+              color: isNightMode ? 'rgba(255,255,255,0.45)' : '#7E7368',
+              margin: '0 0 24px 0',
+              letterSpacing: '0.04em'
+            }}>
+              Choose your preferred premium export layout format
+            </p>
+
+            {/* Viewport Micro Preview */}
+            <div style={{
+              width: '100%',
+              height: '140px',
+              borderRadius: '8px',
+              border: isNightMode ? '1px solid rgba(255,255,255,0.06)' : '1px solid rgba(197,160,89,0.1)',
+              background: isNightMode ? '#101011' : '#F4F1EA',
+              padding: '6px',
+              boxSizing: 'border-box',
+              marginBottom: '24px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}>
+              <img 
+                src={capturedScreenshot} 
+                alt="Design spec preview" 
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'contain',
+                  borderRadius: '4px'
+                }}
+              />
+            </div>
+
+            {/* Selection Options Row */}
+            <div style={{ display: 'flex', gap: '16px', width: '100%' }}>
+              
+              {/* Option A: Image Download */}
+              <div 
+                onClick={downloadPng}
+                style={{
+                  flex: 1,
+                  background: isNightMode ? 'rgba(255,255,255,0.03)' : 'rgba(197, 160, 89, 0.03)',
+                  border: isNightMode ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(197, 160, 89, 0.15)',
+                  borderRadius: '12px',
+                  padding: '20px 14px',
+                  cursor: 'pointer',
+                  transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-4px)';
+                  e.currentTarget.style.borderColor = '#C5A059';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.borderColor = isNightMode ? 'rgba(255,255,255,0.08)' : 'rgba(197, 160, 89, 0.15)';
+                }}
+              >
+                <div style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '50%',
+                  background: 'rgba(197, 160, 89, 0.1)',
+                  color: '#C5A059',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: '12px'
+                }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                    <polyline points="21 15 16 10 5 21"/>
+                  </svg>
+                </div>
+                <div style={{ fontFamily: '"Outfit", sans-serif', fontSize: '11px', fontWeight: 700, color: isNightMode ? '#FFFFFF' : '#2C2520', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '4px' }}>PNG Render</div>
+                <div style={{ fontFamily: '"Outfit", sans-serif', fontSize: '9px', color: isNightMode ? 'rgba(255,255,255,0.35)' : '#7E7368', letterSpacing: '0.02em', lineHeight: '1.4' }}>Direct high-resolution screenshot image download</div>
+              </div>
+
+              {/* Option B: printable Spec Sheet PDF Exporter */}
+              <div 
+                onClick={printPdf}
+                style={{
+                  flex: 1,
+                  background: isNightMode ? 'rgba(255,255,255,0.03)' : 'rgba(197, 160, 89, 0.03)',
+                  border: isNightMode ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(197, 160, 89, 0.15)',
+                  borderRadius: '12px',
+                  padding: '20px 14px',
+                  cursor: 'pointer',
+                  transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-4px)';
+                  e.currentTarget.style.borderColor = '#C5A059';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.borderColor = isNightMode ? 'rgba(255,255,255,0.08)' : 'rgba(197, 160, 89, 0.15)';
+                }}
+              >
+                <div style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '50%',
+                  background: 'rgba(197, 160, 89, 0.1)',
+                  color: '#C5A059',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: '12px'
+                }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="16" y1="13" x2="8" y2="13"/>
+                    <line x1="16" y1="17" x2="8" y2="17"/>
+                    <polyline points="10 9 9 9 8 9"/>
+                  </svg>
+                </div>
+                <div style={{ fontFamily: '"Outfit", sans-serif', fontSize: '11px', fontWeight: 700, color: isNightMode ? '#FFFFFF' : '#2C2520', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '4px' }}>PDF Spec Sheet</div>
+                <div style={{ fontFamily: '"Outfit", sans-serif', fontSize: '9px', color: isNightMode ? 'rgba(255,255,255,0.35)' : '#7E7368', letterSpacing: '0.02em', lineHeight: '1.4' }}>Vector-crisp printable design spec brochure invoice</div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Print Spec Sheet Printable Template ── */}
+      {capturedScreenshot && (
+        <div id="print-spec-sheet">
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+            borderBottom: '2px solid #2C2520',
+            paddingBottom: '16px',
+            marginBottom: '24px'
+          }}>
+            <div>
+              <h1 style={{
+                fontFamily: '"Cormorant Garamond", Georgia, serif',
+                fontSize: '32px',
+                fontWeight: 300,
+                letterSpacing: '0.15em',
+                textTransform: 'uppercase',
+                margin: 0,
+                color: '#2C2520'
+              }}>Orientbell</h1>
+              <p style={{
+                fontFamily: '"Outfit", sans-serif',
+                fontSize: '10px',
+                fontWeight: 600,
+                letterSpacing: '0.2em',
+                textTransform: 'uppercase',
+                margin: '4px 0 0 0',
+                color: '#7E7368'
+              }}>3D Design Specification Sheet</p>
+            </div>
+            <div style={{
+              fontFamily: '"Outfit", sans-serif',
+              fontSize: '9px',
+              color: '#7E7368',
+              letterSpacing: '0.05em',
+              textAlign: 'right'
+            }}>
+              Date: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+            </div>
+          </div>
+
+          {/* Screenshot Render Showcase */}
+          <div style={{
+            border: '1px solid rgba(0,0,0,0.08)',
+            background: '#FAF8F5',
+            padding: '8px',
+            borderRadius: '4px',
+            marginBottom: '28px',
+            display: 'flex',
+            justifyContent: 'center'
+          }}>
+            <img 
+              src={capturedScreenshot} 
+              alt="Design Spec" 
+              style={{
+                width: '100%',
+                maxHeight: '400px',
+                objectFit: 'contain',
+                borderRadius: '2px'
+              }}
+            />
+          </div>
+
+          {/* Specs Grid */}
+          <div style={{ display: 'flex', gap: '32px', marginBottom: '32px' }}>
+            {/* Wall Tile Specifications */}
+            <div style={{ flex: 1 }}>
+              <h3 style={{
+                fontFamily: '"Outfit", sans-serif',
+                fontSize: '11px',
+                fontWeight: 700,
+                letterSpacing: '0.1em',
+                textTransform: 'uppercase',
+                color: '#C5A059',
+                borderBottom: '1px solid #C5A059',
+                paddingBottom: '6px',
+                marginBottom: '12px'
+              }}>Wall Tile Specs</h3>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
+                <tbody>
+                  {[
+                    ['Material Model', wallTileConfig.textureSet.toUpperCase()],
+                    ['Tile Size (mm)', `${wallTileConfig.tileWidth * 1000} × ${wallTileConfig.tileHeight * 1000} mm`],
+                    ['Grout Width', `${wallTileConfig.groutWidth * 1000} mm`],
+                    ['Grout Color', getGroutColorName(wallTileConfig.groutColor)],
+                    ['Pattern Layout', wallTileConfig.layout.toUpperCase()]
+                  ].map(([label, val]) => (
+                    <tr key={label} style={{ borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
+                      <td style={{ padding: '8px 0', fontWeight: 500, color: '#7E7368' }}>{label}</td>
+                      <td style={{ padding: '8px 0', fontWeight: 600, color: '#2C2520', textAlign: 'right' }}>{val}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Floor Tile Specifications */}
+            <div style={{ flex: 1 }}>
+              <h3 style={{
+                fontFamily: '"Outfit", sans-serif',
+                fontSize: '11px',
+                fontWeight: 700,
+                letterSpacing: '0.1em',
+                textTransform: 'uppercase',
+                color: '#C5A059',
+                borderBottom: '1px solid #C5A059',
+                paddingBottom: '6px',
+                marginBottom: '12px'
+              }}>Floor Tile Specs</h3>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
+                <tbody>
+                  {[
+                    ['Material Model', floorTileConfig.textureSet.toUpperCase()],
+                    ['Tile Size (mm)', `${floorTileConfig.tileWidth * 1000} × ${floorTileConfig.tileHeight * 1000} mm`],
+                    ['Grout Width', `${floorTileConfig.groutWidth * 1000} mm`],
+                    ['Grout Color', getGroutColorName(floorTileConfig.groutColor)],
+                    ['Pattern Layout', floorTileConfig.layout.toUpperCase()]
+                  ].map(([label, val]) => (
+                    <tr key={label} style={{ borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
+                      <td style={{ padding: '8px 0', fontWeight: 500, color: '#7E7368' }}>{label}</td>
+                      <td style={{ padding: '8px 0', fontWeight: 600, color: '#2C2520', textAlign: 'right' }}>{val}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Footer branding */}
+          <div style={{
+            borderTop: '1px solid rgba(0,0,0,0.08)',
+            paddingTop: '16px',
+            textAlign: 'center',
+            fontSize: '9px',
+            color: '#A69B8E',
+            fontFamily: '"Outfit", sans-serif',
+            letterSpacing: '0.05em'
+          }}>
+            Showroom visualizer powered by Axiom 3D Engine. All specifications are dynamically calculated.
+          </div>
+        </div>
       )}
 
       {/* High-Performance 3D WebGL Canvas */}
@@ -330,18 +703,13 @@ export default function App() {
         gl={{ preserveDrawingBuffer: true, antialias: true }}
         camera={{ fov: 40, near: 0.1, far: 100, position: [7.88, 3.31, -6.80] }}
       >
-        {/* Dynamic Studio Backdrop (Warm Linen in Day / Deep Midnight Grey in Night) */}
         <color attach="background" args={[isNightMode ? '#101011' : '#FAF8F5']} />
 
-        {/* Soft, photorealistic ambient lighting (Dynamic for Day/Night) */}
-        {/* Night: low warm linen-white ambient simulating elegant indirect light scattered in a premium spa */}
         <ambientLight 
           intensity={isNightMode ? 0.08 : 0.5} 
           color={isNightMode ? '#FAF5EF' : '#FFFFFF'} 
         />
         
-        {/* Soft key-light for architectural shadow depth (Dynamic for Day/Night) */}
-        {/* Night: crisp, warm-white architectural halogen key light to showcase clean white marble and brass details */}
         <directionalLight
           position={isNightMode ? [5, 5, 2] : [4, 6, 4]}
           intensity={isNightMode ? 0.35 : 1.0}
@@ -351,29 +719,17 @@ export default function App() {
           shadow-bias={-0.0001}
         />
 
-        {/* 
-          Studio / Bathroom environment mapping 
-          Note: Background is NOT set to true. The HDRI is used ONLY for 
-          gorgeous, hyperrealistic PBR reflections in marble and gold.
-        */}
         <Environment 
-          files="/modern_bathroom.hdr" // Loaded statically from public/
+          files="/modern_bathroom.hdr"
           blur={0.4} 
         />
 
-        {/* The Bathroom room structure and baseline materials */}
         <ShowroomScene 
           isNightMode={isNightMode} 
           wallTileConfig={wallTileConfig} 
           floorTileConfig={floorTileConfig} 
         />
 
-        {/*
-          Bloom post-processing — always mounted.
-          EffectComposer kills gl.toneMapping on mount, so we add a ToneMapping
-          effect to restore ACES filmic tone mapping within the pipeline.
-          Bloom intensity=0 in day mode effectively disables it without unmounting.
-        */}
         <EffectComposer multisampling={8}>
           <Bloom
             luminanceThreshold={0.8}
@@ -384,19 +740,16 @@ export default function App() {
           <ToneMapping />
         </EffectComposer>
 
-        {/* Cinematic camera controller animation */}
         <CinematicIntro isLoaded={isLoaded} controlsRef={controlsRef} />
 
-        {/* Real-time console camera debugger */}
         <DebugLogger controlsRef={controlsRef} onUserInteract={() => setActivePreset(null)} />
 
-        {/* Orbit controls with dampened momentum for a luxury, fluid feel */}
         <OrbitControls
           ref={controlsRef}
           enableDamping
           dampingFactor={0.05}
           minDistance={2}
-          maxDistance={12} // Increased to 12 to perfectly accommodate custom view spacing without clamping
+          maxDistance={12}
           minPolarAngle={Math.PI * 0.1}
           maxPolarAngle={Math.PI * 0.55}
           target={[0.0, 0.8, 0.0]}

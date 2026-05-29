@@ -198,3 +198,45 @@ input[type="range"]::-moz-range-thumb {
   box-shadow: 0 1px 4px rgba(0,0,0,0.15);
   cursor: pointer;
 }
+
+/* ── PDF Print Spec Sheet Media Styling ────────────────── */
+#print-spec-sheet {
+  display: none;
+}
+
+@media print {
+  /* Set document size to standard A4 portrait */
+  @page {
+    size: A4 portrait;
+    margin: 1.6cm 1.2cm;
+  }
+
+  /* Deeply hide all user interface elements in the web visualizer */
+  body, html, #root, #webgl-canvas, .loader-container, button, div:not(#print-spec-sheet) {
+    visibility: hidden !important;
+    display: none !important;
+  }
+
+  /* Force display only the specification spec sheet */
+  #print-spec-sheet, #print-spec-sheet * {
+    visibility: visible !important;
+    display: block !important;
+  }
+
+  #print-spec-sheet {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background: #FFFFFF !important;
+    color: #2C2520 !important;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
