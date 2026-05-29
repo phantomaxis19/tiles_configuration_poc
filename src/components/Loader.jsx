@@ -43,26 +43,27 @@ export default function Loader({ onComplete }) {
   useEffect(() => {
     // If progress hits 100 (or close, and active is false)
     if (smoothProgress === 100) {
-      const tl = gsap.timeline({
-        onComplete: () => {
-          if (onComplete) onComplete();
-        }
-      });
+      const tl = gsap.timeline();
 
-      // 1. Fade out typographic assets & bar first
+      // 1. Slow, elegant fade out of typographic brand assets & progress bar
       tl.to([brandRef.current, progressRef.current], {
         opacity: 0,
-        y: -15,
-        duration: 0.6,
-        ease: 'power3.in',
-        stagger: 0.1
+        y: -20,
+        duration: 1.0,
+        ease: 'power3.out',
+        stagger: 0.15
       });
 
-      // 2. Heavy silk vertical curtain slide-up
+      // 2. Heavy, slow vertical curtain slide-up with a brief dramatic pause (delay: 0.3s)
       tl.to(containerRef.current, {
         yPercent: -100,
-        duration: 1.2,
+        duration: 2.6,
         ease: 'power4.inOut',
+        delay: 0.3,
+        onStart: () => {
+          // Trigger the camera zoom glide concurrently as the curtain begins lifting!
+          if (onComplete) onComplete();
+        }
       });
 
       // 3. Hide completely from viewport interaction
