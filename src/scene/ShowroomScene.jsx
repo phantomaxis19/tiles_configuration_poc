@@ -88,7 +88,7 @@ export default function ShowroomScene() {
       envMapIntensity: 1.0
     });
 
-    // Pure Anodized Satin Gold Material (Faucets, Showers, Window/Shower Frames, Flush Buttons)
+    // Pure Anodized Satin Gold Material (Faucets, Showers, Window/Shower Frames, Controls)
     const goldMaterial = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#C5A059'), // Premium champagne brass gold
       metalness: 1.0,
@@ -133,6 +133,16 @@ export default function ShowroomScene() {
       side: THREE.DoubleSide
     });
 
+    // Clean Vitrified Tile Baseline Material (Pre-texture placeholder with premium glazed gloss)
+    const baselineTileMaterial = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#FAF8F5'), // Warm white glazed backboard
+      roughness: 0.08,
+      metalness: 0.0,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 1.5
+    });
+
     scene.traverse((child) => {
       if (!child.isMesh) return;
 
@@ -142,8 +152,21 @@ export default function ShowroomScene() {
 
       const name = (child.name || '').toLowerCase();
 
-      // ── A. Flush Control buttons -> Gold ──
-      if (name.includes('flush') || name.includes('control') || name.includes('plate')) {
+      // ── 0. Tiles (Wall Tiles & Floor Tiles) -> Clean Glazed Tile Baseline ──
+      // CRITICAL: We check this at the very beginning to absolutely guarantee no other checks (like wall/plaster) ever match it!
+      if (name.includes('tile')) {
+        child.material = baselineTileMaterial;
+        return;
+      }
+
+      // ── A. Flush Buttons & Plates / Metal Controls -> Gold ──
+      // Note: We only target controls/plates/buttons here, never the seat itself
+      if (
+        name.includes('button') || 
+        name.includes('control') || 
+        name.includes('plate') || 
+        name.includes('flush_button')
+      ) {
         child.material = goldMaterial;
         return;
       }
@@ -166,14 +189,17 @@ export default function ShowroomScene() {
         return;
       }
 
-      // ── C. Bathtub, Toilet Body & Wash Basin -> Glossy Porcelain ──
+      // ── C. Bathtub, Toilet Body, Wash Basin, Flush Seat, Tub Org, & Body -> Ceramic White (Porcelain) ──
       if (
         name.includes('toilet') ||
         name.includes('tub') ||
         name.includes('wash') ||
         name.includes('basin') ||
         name.includes('sink') ||
-        name.includes('seat')
+        name.includes('seat') ||
+        name.includes('body') ||
+        name.includes('tub org') ||
+        name.includes('tub_org')
       ) {
         child.material = porcelainMaterial;
         return;
@@ -204,13 +230,17 @@ export default function ShowroomScene() {
       }
 
       // ── H. Left Wall, Right Wall, Back Wall, Floor Base -> Plaster Wall Texture ──
+      // CRITICAL: Double-locked check to NEVER apply plaster wall texture to meshes with the "tile" word!
       if (
-        name.includes('left_wall') ||
-        name.includes('right_wall') ||
-        name.includes('back_wall') ||
-        name.includes('floor_base') ||
-        name.includes('floorbase') ||
-        (name.includes('wall') && !name.includes('tile'))
+        !name.includes('tile') &&
+        (
+          name.includes('left_wall') ||
+          name.includes('right_wall') ||
+          name.includes('back_wall') ||
+          name.includes('floor_base') ||
+          name.includes('floorbase') ||
+          name.includes('wall')
+        )
       ) {
         child.material = plasterMaterial;
         return;
@@ -226,7 +256,7 @@ export default function ShowroomScene() {
         return;
       }
 
-      // Default fallback (Plaster Wall)
+      // Default fallback
       child.material = plasterMaterial;
     });
   }, [scene, wallDiff, wallNor, wallRough, potDiff, potNor, porcDiff, porcNor, porcRough, leafDiff, leafNor, leafRough]);
