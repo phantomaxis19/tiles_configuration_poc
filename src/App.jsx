@@ -22,9 +22,10 @@ function CinematicIntro({ isLoaded, controlsRef }) {
   const startPos = useMemo(() => {
     const p = baseStart.clone();
     const aspect = size.width / size.height;
-    if (aspect < 1.0) {
+    if (aspect < 1.35) {
       const dir = p.clone().sub(targetVal);
-      p.copy(targetVal).addScaledVector(dir, 1.35);
+      const scale = Math.max(1.0, Math.min(1.70, 0.72 / aspect + 0.15));
+      p.copy(targetVal).addScaledVector(dir, scale);
     }
     return p;
   }, [size.width, size.height]);
@@ -32,9 +33,10 @@ function CinematicIntro({ isLoaded, controlsRef }) {
   const endPos = useMemo(() => {
     const p = baseEnd.clone();
     const aspect = size.width / size.height;
-    if (aspect < 1.0) {
+    if (aspect < 1.35) {
       const dir = p.clone().sub(targetVal);
-      p.copy(targetVal).addScaledVector(dir, 1.35);
+      const scale = Math.max(1.0, Math.min(1.70, 0.72 / aspect + 0.15));
+      p.copy(targetVal).addScaledVector(dir, scale);
     }
     return p;
   }, [size.width, size.height]);
@@ -74,6 +76,27 @@ function CinematicIntro({ isLoaded, controlsRef }) {
       console.log("Cinematic intro completed. OrbitControls engaged smoothly.");
     }
   });
+
+  return null;
+}
+
+function ResponsiveCamera() {
+  const { camera, size } = useThree();
+
+  useEffect(() => {
+    const aspect = size.width / size.height;
+    if (aspect < 1.0) {
+      // Portrait mobile devices: increase FOV to fit the room horizontally
+      camera.fov = Math.min(65, 40 + (1.0 - aspect) * 35);
+    } else if (aspect < 1.35) {
+      // Square/tablet devices: slightly wider FOV
+      camera.fov = Math.min(50, 40 + (1.35 - aspect) * 20);
+    } else {
+      // Widescreen desktop: default perfect cinematic FOV
+      camera.fov = 40;
+    }
+    camera.updateProjectionMatrix();
+  }, [size.width, size.height, camera]);
 
   return null;
 }
@@ -122,10 +145,14 @@ function DebugLogger({ controlsRef, onUserInteract }) {
 export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isNightMode, setIsNightMode] = useState(false);
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 600);
+  const [isTablet, setIsTablet] = useState(window.innerWidth >= 600 && window.innerWidth < 960);
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 600);
+      setIsTablet(window.innerWidth >= 600 && window.innerWidth < 960);
+    };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
@@ -195,12 +222,12 @@ export default function App() {
     let targetY = preset.pos[1];
     let targetZ = preset.pos[2];
 
-    if (aspect < 1.0) {
+    if (aspect < 1.35) {
       const dx = preset.pos[0] - preset.lookAt[0];
       const dy = preset.pos[1] - preset.lookAt[1];
       const dz = preset.pos[2] - preset.lookAt[2];
       
-      const scale = 1.35;
+      const scale = Math.max(1.0, Math.min(1.70, 0.72 / aspect + 0.15));
       targetX = preset.lookAt[0] + dx * scale;
       targetY = preset.lookAt[1] + dy * scale;
       targetZ = preset.lookAt[2] + dz * scale;
@@ -280,8 +307,8 @@ export default function App() {
           style={{
             position: 'absolute',
             top: isMobile ? '16px' : '24px',
-            left: isMobile ? '16px' : 'auto',
-            right: isMobile ? 'auto' : '240px',
+            left: (isMobile || isTablet) ? (isMobile ? '16px' : '20px') : 'auto',
+            right: (isMobile || isTablet) ? 'auto' : '240px',
             zIndex: 10,
             width: isMobile ? '38px' : '42px',
             height: isMobile ? '38px' : '42px',
@@ -389,16 +416,16 @@ export default function App() {
       {isLoaded && (
         <div style={{
           position: 'absolute',
-          top: isMobile ? '82px' : '24px',
+          top: (isMobile || isTablet) ? '82px' : '24px',
           left: '50%',
-          transform: `translateX(-50%) ${isMobile ? 'scale(0.85)' : 'scale(1)'}`,
+          transform: `translateX(-50%) ${(isMobile || isTablet) ? 'scale(0.85)' : 'scale(1)'}`,
           zIndex: 10,
           background: isNightMode ? 'rgba(20, 20, 21, 0.65)' : 'rgba(253, 251, 247, 0.65)',
           backdropFilter: 'blur(20px) saturate(160%)',
           WebkitBackdropFilter: 'blur(20px) saturate(160%)',
           border: isNightMode ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(197, 160, 89, 0.15)',
           borderRadius: '100px',
-          padding: isMobile ? '3px 4px' : '4px 6px',
+          padding: (isMobile || isTablet) ? '3px 4px' : '4px 6px',
           display: 'flex',
           gap: '4px',
           boxShadow: isNightMode ? '0 10px 40px rgba(0,0,0,0.5)' : '0 10px 40px rgba(197, 160, 89, 0.06)',
@@ -415,9 +442,9 @@ export default function App() {
                   color: active ? (isNightMode ? '#101011' : '#FAF8F5') : (isNightMode ? 'rgba(255, 255, 255, 0.45)' : 'rgba(10, 10, 10, 0.45)'),
                   border: 'none',
                   borderRadius: '100px',
-                  padding: isMobile ? '7px 12px' : '9px 18px',
+                  padding: (isMobile || isTablet) ? '7px 12px' : '9px 18px',
                   fontFamily: '"Outfit", sans-serif',
-                  fontSize: isMobile ? '9px' : '10px',
+                  fontSize: (isMobile || isTablet) ? '9px' : '10px',
                   fontWeight: '600',
                   letterSpacing: '0.12em',
                   textTransform: 'uppercase',
@@ -874,6 +901,7 @@ export default function App() {
           <ToneMapping />
         </EffectComposer>
 
+        <ResponsiveCamera />
         <CinematicIntro isLoaded={isLoaded} controlsRef={controlsRef} />
 
         <DebugLogger controlsRef={controlsRef} onUserInteract={() => setActivePreset(null)} />

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 // ── Tile Size Presets (mm display → meter values) ──
 const TILE_SIZES = [
@@ -6,6 +6,10 @@ const TILE_SIZES = [
   { label: '600 × 1200', w: 0.6, h: 1.2  },
   { label: '800 × 800',  w: 0.8, h: 0.8  },
   { label: '300 × 600',  w: 0.3, h: 0.6  },
+  { label: '300 × 300',  w: 0.3, h: 0.3  },
+  { label: '800 × 1600', w: 0.8, h: 1.6  },
+  { label: '200 × 1200', w: 0.2, h: 1.2  },
+  { label: '1000 × 1000',w: 1.0, h: 1.0  },
 ];
 
 // ── Grout Color Swatches ──
@@ -59,13 +63,38 @@ export default function TileConfigurator({
   const [hoveredTab, setHoveredTab] = useState(null);
   const [wallTarget, setWallTarget] = useState('all'); // 'all' | 'left' | 'backLeft' | 'backRight'
   const [hoveredTarget, setHoveredTarget] = useState(null);
+  const [showSizeDropdown, setShowSizeDropdown] = useState(false);
+  const [hoveredSizeDropdownIndex, setHoveredSizeDropdownIndex] = useState(null);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setShowSizeDropdown(false);
+      }
+    };
+    if (showSizeDropdown) {
+      document.addEventListener('mousedown', handleOutsideClick);
+      document.addEventListener('touchstart', handleOutsideClick);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('touchstart', handleOutsideClick);
+    };
+  }, [showSizeDropdown]);
 
   // ── Responsive & Touch Listeners ──
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 600);
+  const [isTablet, setIsTablet] = useState(window.innerWidth >= 600 && window.innerWidth < 960);
+  const [isTinyMobile, setIsTinyMobile] = useState(window.innerWidth < 360);
   const [isTouch, setIsTouch] = useState(false);
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 600);
+      setIsTablet(window.innerWidth >= 600 && window.innerWidth < 960);
+      setIsTinyMobile(window.innerWidth < 360);
+    };
     setIsTouch('ontouchstart' in window || navigator.maxTouchPoints > 0);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
@@ -99,7 +128,7 @@ export default function TileConfigurator({
       letterSpacing: '0.18em',
       textTransform: 'uppercase',
       color: textMuted,
-      marginBottom: '8px',
+      marginBottom: isTinyMobile ? '4px' : '8px',
     }}>
       {children}
     </div>
@@ -108,22 +137,22 @@ export default function TileConfigurator({
   return (
     <div style={{
       position: 'absolute',
-      left: isMobile ? '12px' : '24px',
-      right: isMobile ? '12px' : 'auto',
-      bottom: isMobile ? '12px' : 'auto',
+      left: isMobile ? (isTinyMobile ? '8px' : '12px') : (isTablet ? '20px' : '24px'),
+      right: isMobile ? (isTinyMobile ? '8px' : '12px') : 'auto',
+      bottom: isMobile ? (isTinyMobile ? '8px' : '12px') : 'auto',
       top: isMobile ? 'auto' : '50%',
       transform: isMobile ? 'none' : 'translateY(-50%)',
       zIndex: 10,
-      width: isMobile ? 'auto' : '210px',
+      width: isMobile ? 'auto' : (isTablet ? '190px' : '210px'),
       background: panelBg,
       backdropFilter: 'blur(28px) saturate(1.8)',
       WebkitBackdropFilter: 'blur(28px) saturate(1.8)',
       border: `1px solid ${panelBorder}`,
       borderRadius: isMobile ? '14px' : '16px',
-      padding: isMobile ? '12px 14px' : '20px 18px',
+      padding: isMobile ? (isTinyMobile ? '8px 10px' : '12px 14px') : (isTablet ? '16px 14px' : '20px 18px'),
       display: 'flex',
       flexDirection: 'column',
-      gap: isMobile ? '10px' : '18px',
+      gap: isMobile ? (isTinyMobile ? '8px' : '10px') : (isTablet ? '12px' : '18px'),
       boxShadow: panelShadow,
       transition: `all 0.5s ${EASE}`,
       userSelect: 'none',
@@ -291,40 +320,91 @@ export default function TileConfigurator({
             .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
           `}} />
 
-          {/* Size Option Card */}
-          <div className="no-scrollbar" style={{ flexShrink: 0, width: '135px', scrollSnapAlign: 'start' }}>
+          {/* Size Option Card (Custom Upwards Dropdown Selector) */}
+          <div className="no-scrollbar" style={{ flexShrink: 0, width: isTinyMobile ? '115px' : '135px', scrollSnapAlign: 'start', position: 'relative' }}>
             <SectionLabel>Size</SectionLabel>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
-              {TILE_SIZES.map((s) => {
-                const active = isActiveSize(s);
-                return (
-                  <button
-                    key={s.label}
-                    onClick={() => update({ tileWidth: s.w, tileHeight: s.h })}
-                    style={{
-                      fontFamily: '"Outfit", sans-serif',
-                      fontSize: '9px',
-                      fontWeight: active ? 600 : 500,
-                      color: active ? (dark ? '#101011' : '#FAF8F5') : textMuted,
-                      background: active ? GOLD : btnInactiveBg,
-                      border: active ? 'none' : `1px solid ${btnInactiveBorder}`,
-                      borderRadius: '6px',
-                      padding: '6px 2px',
-                      cursor: 'pointer',
-                      transition: `all 0.3s ${EASE}`,
-                      outline: 'none',
-                    }}
-                  >
-                    {s.label}
-                  </button>
-                );
-              })}
+            <div ref={dropdownRef} style={{ position: 'relative' }}>
+              <button
+                onClick={() => setShowSizeDropdown(!showSizeDropdown)}
+                style={{
+                  width: '100%',
+                  fontFamily: '"Outfit", sans-serif',
+                  fontSize: '9px',
+                  fontWeight: 600,
+                  color: textPrimary,
+                  background: btnInactiveBg,
+                  border: `1px solid ${btnInactiveBorder}`,
+                  borderRadius: '6px',
+                  padding: '6px 8px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  cursor: 'pointer',
+                  outline: 'none',
+                  transition: `all 0.3s ${EASE}`,
+                }}
+              >
+                <span>{(TILE_SIZES.find(isActiveSize) || TILE_SIZES[0]).label} mm</span>
+                <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" style={{
+                  transform: showSizeDropdown ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 0.3s ease'
+                }}>
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </button>
+
+              {showSizeDropdown && (
+                <div style={{
+                  position: 'absolute',
+                  bottom: '100%',
+                  left: 0,
+                  right: 0,
+                  marginBottom: '4px',
+                  zIndex: 100,
+                  background: dark ? 'rgba(28, 28, 30, 0.96)' : 'rgba(253, 251, 247, 0.96)',
+                  backdropFilter: 'blur(20px)',
+                  WebkitBackdropFilter: 'blur(20px)',
+                  border: `1px solid ${panelBorder}`,
+                  borderRadius: '8px',
+                  boxShadow: dark ? '0 -8px 32px rgba(0,0,0,0.5)' : '0 -8px 32px rgba(197,160,89,0.12)',
+                  maxHeight: '130px',
+                  overflowY: 'auto',
+                }}>
+                  {TILE_SIZES.map((s) => {
+                    const active = isActiveSize(s);
+                    return (
+                      <div
+                        key={s.label}
+                        onClick={() => {
+                          update({ tileWidth: s.w, tileHeight: s.h });
+                          setShowSizeDropdown(false);
+                        }}
+                        style={{
+                          fontFamily: '"Outfit", sans-serif',
+                          fontSize: '9px',
+                          fontWeight: active ? 600 : 500,
+                          color: active ? GOLD : textMuted,
+                          padding: '7px 10px',
+                          cursor: 'pointer',
+                          transition: `all 0.2s ${EASE}`,
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          background: active ? (dark ? 'rgba(255,255,255,0.02)' : 'rgba(197,160,89,0.03)') : 'transparent',
+                        }}
+                      >
+                        <span>{s.label} mm</span>
+                        {active && <span style={{ color: GOLD }}>✓</span>}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
 
           {/* Grout Width Option Card */}
-          <div className="no-scrollbar" style={{ flexShrink: 0, width: '115px', scrollSnapAlign: 'start' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+          <div className="no-scrollbar" style={{ flexShrink: 0, width: isTinyMobile ? '105px' : '115px', scrollSnapAlign: 'start' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: isTinyMobile ? '4px' : '8px' }}>
               <SectionLabel>Grout</SectionLabel>
               <span style={{ fontFamily: '"Outfit", sans-serif', fontSize: '9px', fontWeight: 600, color: GOLD }}>
                 {Math.round(tileConfig.groutWidth * 1000)}mm
@@ -346,15 +426,15 @@ export default function TileConfigurator({
                 borderRadius: '2px',
                 outline: 'none',
                 cursor: 'pointer',
-                marginTop: '10px',
+                marginTop: isTinyMobile ? '6px' : '10px',
               }}
             />
           </div>
 
           {/* Grout Color Option Card */}
-          <div className="no-scrollbar" style={{ flexShrink: 0, width: '110px', scrollSnapAlign: 'start' }}>
+          <div className="no-scrollbar" style={{ flexShrink: 0, width: isTinyMobile ? '100px' : '110px', scrollSnapAlign: 'start' }}>
             <SectionLabel>Grout Color</SectionLabel>
-            <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
+            <div style={{ display: 'flex', gap: isTinyMobile ? '4px' : '6px', marginTop: '6px' }}>
               {GROUT_COLORS.map((gc) => {
                 const active = arraysEqual(tileConfig.groutColor, gc.rgb);
                 return (
@@ -363,8 +443,8 @@ export default function TileConfigurator({
                     title={gc.label}
                     onClick={() => update({ groutColor: gc.rgb })}
                     style={{
-                      width: '20px',
-                      height: '20px',
+                      width: isTinyMobile ? '16px' : '20px',
+                      height: isTinyMobile ? '16px' : '20px',
                       borderRadius: '50%',
                       background: rgbToHex(gc.rgb[0], gc.rgb[1], gc.rgb[2]),
                       border: active ? `2px solid ${GOLD}` : `1px solid ${btnInactiveBorder}`,
@@ -382,7 +462,7 @@ export default function TileConfigurator({
           </div>
 
           {/* Layout Option Card */}
-          <div className="no-scrollbar" style={{ flexShrink: 0, width: '115px', scrollSnapAlign: 'start' }}>
+          <div className="no-scrollbar" style={{ flexShrink: 0, width: isTinyMobile ? '105px' : '115px', scrollSnapAlign: 'start' }}>
             <SectionLabel>Layout</SectionLabel>
             <div style={{
               display: 'flex',
@@ -423,9 +503,9 @@ export default function TileConfigurator({
           </div>
 
           {/* Material Option Card */}
-          <div className="no-scrollbar" style={{ flexShrink: 0, width: '145px', scrollSnapAlign: 'start' }}>
+          <div className="no-scrollbar" style={{ flexShrink: 0, width: isTinyMobile ? '125px' : '145px', scrollSnapAlign: 'start' }}>
             <SectionLabel>Material</SectionLabel>
-            <div style={{ display: 'flex', gap: '6px' }}>
+            <div style={{ display: 'flex', gap: isTinyMobile ? '4px' : '6px' }}>
               {MATERIALS.map((m) => {
                 let active = false;
                 if (activeTab === 'floor') {
@@ -491,9 +571,9 @@ export default function TileConfigurator({
                     }}
                   >
                     <div style={{
-                      width: '32px',
-                      height: '32px',
-                      borderRadius: '8px',
+                      width: isTinyMobile ? '28px' : '32px',
+                      height: isTinyMobile ? '28px' : '32px',
+                      borderRadius: isTinyMobile ? '6px' : '8px',
                       background: m.color,
                       border: active ? `2px solid ${GOLD}` : `1px solid ${btnInactiveBorder}`,
                       boxShadow: active ? `0 0 0 1px ${dark ? 'rgba(18,18,20,0.9)' : '#FAF8F5'}, 0 0 0 3px ${GOLD}` : 'none',
@@ -517,38 +597,91 @@ export default function TileConfigurator({
         </div>
       ) : (
         <>
-          {/* ── Tile Size (Desktop) ── */}
+          {/* ── Tile Size (Desktop - Custom Downwards Dropdown) ── */}
           <div>
             <SectionLabel>Size</SectionLabel>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-              {TILE_SIZES.map((s, i) => {
-                const active = isActiveSize(s);
-                const hovered = hoveredSize === i;
-                return (
-                  <button
-                    key={s.label}
-                    onClick={() => update({ tileWidth: s.w, tileHeight: s.h })}
-                    onMouseEnter={() => !isTouch && setHoveredSize(i)}
-                    onMouseLeave={() => !isTouch && setHoveredSize(null)}
-                    style={{
-                      fontFamily: '"Outfit", sans-serif',
-                      fontSize: '10px',
-                      fontWeight: active ? 600 : 500,
-                      letterSpacing: '0.04em',
-                      color: active ? (dark ? '#101011' : '#FAF8F5') : (hovered ? textPrimary : textMuted),
-                      background: active ? GOLD : (hovered ? btnInactiveBg : 'transparent'),
-                      border: active ? 'none' : `1px solid ${btnInactiveBorder}`,
-                      borderRadius: '8px',
-                      padding: '8px 4px',
-                      cursor: 'pointer',
-                      transition: `all 0.3s ${EASE}`,
-                      outline: 'none',
-                    }}
-                  >
-                    {s.label}
-                  </button>
-                );
-              })}
+            <div ref={dropdownRef} style={{ position: 'relative' }}>
+              <button
+                onClick={() => setShowSizeDropdown(!showSizeDropdown)}
+                style={{
+                  width: '100%',
+                  fontFamily: '"Outfit", sans-serif',
+                  fontSize: '10px',
+                  fontWeight: 600,
+                  color: textPrimary,
+                  background: btnInactiveBg,
+                  border: `1px solid ${btnInactiveBorder}`,
+                  borderRadius: '8px',
+                  padding: '8px 12px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  cursor: 'pointer',
+                  outline: 'none',
+                  transition: `all 0.3s ${EASE}`,
+                  boxSizing: 'border-box',
+                }}
+              >
+                <span>{(TILE_SIZES.find(isActiveSize) || TILE_SIZES[0]).label} mm</span>
+                <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" style={{
+                  transform: showSizeDropdown ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 0.3s ease'
+                }}>
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </button>
+
+              {showSizeDropdown && (
+                <div style={{
+                  position: 'absolute',
+                  top: '100%',
+                  left: 0,
+                  right: 0,
+                  marginTop: '4px',
+                  zIndex: 100,
+                  background: dark ? 'rgba(28, 28, 30, 0.96)' : 'rgba(253, 251, 247, 0.96)',
+                  backdropFilter: 'blur(20px)',
+                  WebkitBackdropFilter: 'blur(20px)',
+                  border: `1px solid ${panelBorder}`,
+                  borderRadius: '8px',
+                  boxShadow: dark ? '0 8px 32px rgba(0,0,0,0.5)' : '0 8px 32px rgba(197,160,89,0.12)',
+                  maxHeight: '160px',
+                  overflowY: 'auto',
+                }}>
+                  {TILE_SIZES.map((s, i) => {
+                    const active = isActiveSize(s);
+                    const hovered = hoveredSizeDropdownIndex === i;
+                    return (
+                      <div
+                        key={s.label}
+                        onClick={() => {
+                          update({ tileWidth: s.w, tileHeight: s.h });
+                          setShowSizeDropdown(false);
+                        }}
+                        onMouseEnter={() => setHoveredSizeDropdownIndex(i)}
+                        onMouseLeave={() => setHoveredSizeDropdownIndex(null)}
+                        style={{
+                          fontFamily: '"Outfit", sans-serif',
+                          fontSize: '10px',
+                          fontWeight: active ? 600 : 500,
+                          color: active ? GOLD : (hovered ? textPrimary : textMuted),
+                          padding: '8px 12px',
+                          cursor: 'pointer',
+                          transition: `all 0.2s ${EASE}`,
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          background: active 
+                            ? (dark ? 'rgba(255,255,255,0.04)' : 'rgba(197,160,89,0.06)') 
+                            : (hovered ? (dark ? 'rgba(255,255,255,0.02)' : 'rgba(197,160,89,0.02)') : 'transparent'),
+                        }}
+                      >
+                        <span>{s.label} mm</span>
+                        {active && <span style={{ color: GOLD }}>✓</span>}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
 
