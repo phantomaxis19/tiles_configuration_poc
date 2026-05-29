@@ -85,7 +85,7 @@ export default function ShowroomScene() {
       metalness: 0.0,
       clearcoat: 0.3,           // Subtle, highly realistic luxury glaze
       clearcoatRoughness: 0.1,  // Softens mirror reflections
-      envMapIntensity: 0.5      // Quieter reflections prevent harsh dark banding
+      envMapIntensity: 0.35     // Quieter environment reflections allow the orange glow to reflect beautifully
     });
 
     // CRITICAL: Force a unique WebGL program cache key so Three.js compiles this as a separate program.
@@ -192,7 +192,7 @@ export default function ShowroomScene() {
       roughness: 0.25, // Sleek brushed metal sheen
       clearcoat: 1.0,
       clearcoatRoughness: 0.05,
-      envMapIntensity: 1.5
+      envMapIntensity: 0.8  // Reduced environment reflection intensity for balanced high-contrast lighting
     });
 
     // Premium Realistic Tint Glass (Visible, highly reflective, refractive)
@@ -207,7 +207,7 @@ export default function ShowroomScene() {
       ior: 1.52,                 // Index of refraction matching crown glass
       clearcoat: 1.0,            // Mirror front specular highlights
       clearcoatRoughness: 0.03,
-      envMapIntensity: 2.5       // Catch brilliant skylight reflections!
+      envMapIntensity: 1.2       // Reduced environment intensity prevents glass reflection overlay washouts
     });
 
     // Perfect Mirror Material
@@ -215,7 +215,7 @@ export default function ShowroomScene() {
       color: new THREE.Color('#FFFFFF'),
       metalness: 1.0,
       roughness: 0.0,
-      envMapIntensity: 2.0
+      envMapIntensity: 1.0  // Softened environment mirror reflections
     });
 
     // Foliage Leaf Material (Plants)
@@ -237,18 +237,20 @@ export default function ShowroomScene() {
       metalness: 0.0,
       clearcoat: 1.0,
       clearcoatRoughness: 0.03,
-      envMapIntensity: 1.5
+      envMapIntensity: 0.8  // Reduced envMapIntensity lets indirect backlights paint wall tiles with warm orange glow
     });
 
     // Warm Emissive LED Architectural Strip Material (Translucent Frosted Lens Cover + Emissive Core)
+    // We use a deeper, richer, darker orange color and a highly boosted emissive intensity
+    // so it blooms and glows much brighter, while maintaining a deeply saturated orangish-amber tone core.
     const luminousStripMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#FFC58D'),    // Frosted warm light orange lens cover
+      color: new THREE.Color('#FF8F00'),    // Deeper warm orange frosted lens cover
       transparent: true,
       opacity: 0.8,                         // Frosted diffuser cover
       roughness: 0.2,
       metalness: 0.0,
-      emissive: new THREE.Color('#FF952B'), // Rich saturated warm orange-amber (prevents overexposure color washout)
-      emissiveIntensity: 6.0,               // High intensity backlight glow
+      emissive: new THREE.Color('#E65100'), // Deep rich saturated burnt orange-amber (prevent overexposure, keep it dark & warm!)
+      emissiveIntensity: 15.0,              // Significantly brighter glow output for visible architectural backlit bloom
       toneMapped: false                     // Enables rich HDR bloom
     });
 
