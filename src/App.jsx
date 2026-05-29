@@ -15,7 +15,7 @@ function CinematicIntro({ isLoaded, controlsRef }) {
       controlsRef.current.enabled = false;
 
       // 2. Set far panoramic starting point (sweeping wide angle)
-      camera.position.set(1.0, 3.5, 8.0);
+      camera.position.set(0.5, 1.8, 5.5);
       controlsRef.current.target.set(0.0, 0.8, 0.0);
       controlsRef.current.update();
 
@@ -91,7 +91,7 @@ export default function App() {
         shadows
         dpr={[1, 1.5]} // Limit pixel ratio to 1.5 on high-DPI screens for fluid 60fps mobile execution
         gl={{ preserveDrawingBuffer: true, antialias: true }}
-        camera={{ fov: 40, near: 0.1, far: 100, position: [1.0, 3.5, 8.0] }}
+        camera={{ fov: 40, near: 0.1, far: 100, position: [0.5, 1.8, 5.5] }}
       >
         {/* Clean, Solid Studio Backdrop (Eliminates distorted panoramic background images) */}
         <color attach="background" args={['#FAF8F5']} />
