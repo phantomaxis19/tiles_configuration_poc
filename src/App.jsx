@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { OrbitControls, Environment } from '@react-three/drei';
 import { EffectComposer, Bloom, ToneMapping } from '@react-three/postprocessing';
@@ -204,10 +205,9 @@ export default function App() {
   // ── Trigger Print for Spec Sheet (Save as PDF) ──
   const printPdf = () => {
     setShowExportModal(false);
-    // Allow React state modal to close cleanly before triggering print dialog
     setTimeout(() => {
       window.print();
-    }, 200);
+    }, 250);
   };
 
   const getGroutColorName = (rgb) => {
@@ -551,9 +551,9 @@ export default function App() {
         </div>
       )}
 
-      {/* ── Print Spec Sheet Printable Template ── */}
-      {capturedScreenshot && (
-        <div id="print-spec-sheet" style={{ display: 'none' }}>
+      {/* ── Render Spec Sheet outside #root using React Portal ── */}
+      {capturedScreenshot && createPortal(
+        <div id="print-spec-sheet">
           <div style={{
             display: 'flex',
             justifyContent: 'space-between',
@@ -692,7 +692,8 @@ export default function App() {
           }}>
             Showroom visualizer powered by Axiom 3D Engine. All specifications are dynamically calculated.
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* High-Performance 3D WebGL Canvas */}

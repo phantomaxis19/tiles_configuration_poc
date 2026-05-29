@@ -201,7 +201,7 @@ input[type="range"]::-moz-range-thumb {
 
 /* ── PDF Print Spec Sheet Media Styling ────────────────── */
 #print-spec-sheet {
-  display: none;
+  display: none; /* Hidden on screen by default */
 }
 
 @media print {
@@ -211,13 +211,13 @@ input[type="range"]::-moz-range-thumb {
     margin: 1.6cm 1.2cm;
   }
 
-  /* Deeply hide all user interface elements in the web visualizer */
-  body, html, #root, #webgl-canvas, .loader-container, button, div:not(#print-spec-sheet) {
-    visibility: hidden !important;
+  /* Hide the entire React root hierarchy cleanly */
+  #root {
     display: none !important;
+    visibility: hidden !important;
   }
 
-  /* Force display only the specification spec sheet */
+  /* Force display only the portal-rendered spec sheet directly on body */
   #print-spec-sheet, #print-spec-sheet * {
     visibility: visible !important;
     display: block !important;
@@ -225,13 +225,8 @@ input[type="range"]::-moz-range-thumb {
 
   #print-spec-sheet {
     display: block !important;
-    position: absolute;
-    left: 0;
-    top: 0;
+    position: relative;
     width: 100%;
-    height: 100%;
-    margin: 0;
-    padding: 0;
     background: #FFFFFF !important;
     color: #2C2520 !important;
     box-shadow: none !important;
