@@ -241,15 +241,14 @@ export default function ShowroomScene({ isNightMode }) {
     });
 
     // Warm Emissive LED Architectural Strip Material (Translucent Frosted Lens Cover + Emissive Core)
-    // To achieve a rich, luxurious orange glow at high emissive intensities under ACES tone mapping,
-    // we use a deep vermilion/red-orange base color (#FF2A00). High-intensity exposure shifts red-orange
-    // into a gorgeous golden-orange glow, preventing the classic WebGL shift to yellow!
+    // We use a highly curated, premium architectural golden-amber color (#FF6A00) 
+    // to replace the deep red neon glow, delivering a five-star luxury spa ambiance that avoids a "pub" feel.
     const luminousStripMaterial = new THREE.MeshPhysicalMaterial({
-      color: isNightMode ? new THREE.Color('#FF6F00') : new THREE.Color('#EAE6DF'), // Rich orange when glowing, frosted cover when off
+      color: isNightMode ? new THREE.Color('#FFA044') : new THREE.Color('#EAE6DF'), // Warm gold when glowing, frosted cover when off
       roughness: 0.2,
       metalness: 0.0,
-      emissive: new THREE.Color('#FF2A00'), // Deep saturated vermilion red-orange (shifts perfectly to rich orange under high bloom!)
-      emissiveIntensity: isNightMode ? 8.0 : 0.0, // Balanced glow — enough to bloom without washing out walls
+      emissive: new THREE.Color('#FF6A00'), // Elegant, rich golden-amber (shifts perfectly to warm white-gold under bloom!)
+      emissiveIntensity: isNightMode ? 6.5 : 0.0, // Balanced architectural cove lighting glow
       toneMapped: false                     // Enables rich HDR bloom
     });
 

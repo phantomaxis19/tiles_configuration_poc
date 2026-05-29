@@ -175,25 +175,25 @@ export default function App() {
         id="webgl-canvas"
         shadows
         dpr={[1, 1.5]}
-        gl={{ preserveDrawingBuffer: true, antialias: false }}
+        gl={{ preserveDrawingBuffer: true, antialias: true }}
         camera={{ fov: 40, near: 0.1, far: 100, position: [7.88, 3.31, -6.80] }}
       >
         {/* Dynamic Studio Backdrop (Warm Linen in Day / Deep Midnight Grey in Night) */}
         <color attach="background" args={[isNightMode ? '#101011' : '#FAF8F5']} />
 
         {/* Soft, photorealistic ambient lighting (Dynamic for Day/Night) */}
-        {/* Night: low warm peach-amber ambient simulating light scattered from the glowing strips */}
+        {/* Night: low warm linen-white ambient simulating elegant indirect light scattered in a premium spa */}
         <ambientLight 
-          intensity={isNightMode ? 0.15 : 0.5} 
-          color={isNightMode ? '#FF8844' : '#FFFFFF'} 
+          intensity={isNightMode ? 0.08 : 0.5} 
+          color={isNightMode ? '#FAF5EF' : '#FFFFFF'} 
         />
         
         {/* Soft key-light for architectural shadow depth (Dynamic for Day/Night) */}
-        {/* Night: luxurious champagne-gold key light to showcase clean white marble and brass details */}
+        {/* Night: crisp, warm-white architectural halogen key light to showcase clean white marble and brass details */}
         <directionalLight
           position={isNightMode ? [5, 5, 2] : [4, 6, 4]}
-          intensity={isNightMode ? 0.4 : 1.0}
-          color={isNightMode ? '#FFE0B5' : '#FFFFFF'}
+          intensity={isNightMode ? 0.35 : 1.0}
+          color={isNightMode ? '#FFF9F0' : '#FFFFFF'}
           castShadow
           shadow-mapSize={[1024, 1024]}
           shadow-bias={-0.0001}
@@ -218,7 +218,7 @@ export default function App() {
           effect to restore ACES filmic tone mapping within the pipeline.
           Bloom intensity=0 in day mode effectively disables it without unmounting.
         */}
-        <EffectComposer multisampling={0}>
+        <EffectComposer multisampling={8}>
           <Bloom
             luminanceThreshold={0.8}
             luminanceSmoothing={0.9}
