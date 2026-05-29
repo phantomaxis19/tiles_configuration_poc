@@ -1,0 +1,172 @@
+/* ========================================================
+   ORIENTBELL 3D SHOWROOM — Design Tokens & Styles
+   Light Luxury Editorial Theme (Alabaster & Satin Gold)
+   ======================================================== */
+
+:root {
+  /* Colors */
+  --bg-linen:       #FAF8F5; /* Main warm linen canvas */
+  --bg-alabaster:   #F4F1EA; /* Shading/Alabaster accents */
+  --brass-gold:     #C5A059; /* Dynamic brushed gold */
+  --brass-dim:      #B38D46; /* Accent gold shadow */
+  
+  --text-dark:      #2C2520; /* Deep charcoal/bronze typography */
+  --text-muted:     #7E7368; /* Warm taupe subtext */
+  --text-light:     #A69B8E; /* Linen placeholder gray */
+  
+  /* Glassmorphism Panel Tokens */
+  --glass-bg:       rgba(250, 248, 245, 0.72);
+  --glass-border:   rgba(197, 160, 89, 0.15);
+  --glass-blur:     blur(28px) saturate(1.8);
+  
+  /* Typography */
+  --font-serif:     'Cormorant Garamond', Georgia, serif;
+  --font-sans:      'Outfit', system-ui, sans-serif;
+  
+  /* Motion */
+  --ease-luxury:    cubic-bezier(0.16, 1, 0.3, 1); /* Custom fluid curve */
+  --transition:     all 0.6s var(--ease-luxury);
+}
+
+/* ── Global Reset ──────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  background: var(--bg-linen);
+  color: var(--text-dark);
+  font-family: var(--font-sans);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── WebGL Canvas ──────────────────────────────────────── */
+#webgl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+/* ── Typographic Luxury Loader ─────────────────────────── */
+.loader-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-linen);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  transform: translateY(0);
+}
+
+.loader-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 60px;
+}
+
+.loader-title {
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-weight: 300;
+  letter-spacing: 0.22em;
+  color: var(--text-dark);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: revealText 1.2s var(--ease-luxury) forwards 0.2s;
+}
+
+.loader-subtitle {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.35em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(15px);
+  animation: revealText 1.2s var(--ease-luxury) forwards 0.4s;
+}
+
+/* Razor-Thin Horizontal Progress Indicator */
+.loader-progress-wrap {
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  opacity: 0;
+  animation: revealFade 1s var(--ease-luxury) forwards 0.6s;
+}
+
+.loader-track {
+  width: 100%;
+  height: 1px;
+  background: rgba(197, 160, 89, 0.12);
+  position: relative;
+  overflow: hidden;
+}
+
+.loader-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  background: var(--brass-gold);
+  width: 0%;
+  transition: width 0.3s ease-out;
+  box-shadow: 0 0 6px rgba(197, 160, 89, 0.3);
+}
+
+.loader-meta-row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.loader-status {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.loader-percentage {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--text-dark);
+}
+
+/* ── Keyframe Animations ───────────────────────────────── */
+@keyframes revealText {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes revealFade {
+  to {
+    opacity: 1;
+  }
+}

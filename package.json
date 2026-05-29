@@ -1,0 +1,24 @@
+{
+  "name": "orientbell-3d-visualizer-r3f",
+  "version": "1.0.0",
+  "description": "Orientbell Hyperrealistic 3D Tile Visualizer in R3F & GSAP",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@react-three/drei": "^9.92.7",
+    "@react-three/fiber": "^8.15.11",
+    "gsap": "^3.12.5",
+    "leva": "^0.9.35",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "three": "^0.160.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.2.1",
+    "vite": "^5.0.10"
+  }
+}

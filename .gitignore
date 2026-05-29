@@ -32,3 +32,5 @@ assets/
 *.blend
 *.blend1
 optimize_textures.py
+skills/
+*.pdf
