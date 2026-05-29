@@ -383,11 +383,11 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
 
     // Warm Emissive LED Architectural Strip Material
     const luminousStripMaterial = new THREE.MeshPhysicalMaterial({
-      color: isNightMode ? new THREE.Color('#FFA044') : new THREE.Color('#EAE6DF'),
+      color: isNightMode ? new THREE.Color('#FFD2A0') : new THREE.Color('#EAE6DF'),
       roughness: 0.2,
       metalness: 0.0,
-      emissive: new THREE.Color('#FF6A00'),
-      emissiveIntensity: isNightMode ? 6.5 : 0.0,
+      emissive: new THREE.Color('#FFB877'), // Highly premium, elegant 2400K architectural candlelight warm-gold
+      emissiveIntensity: isNightMode ? 3.2 : 0.0, // Subdued, refined glow that accents detail without blowing out
       toneMapped: false
     });
 
