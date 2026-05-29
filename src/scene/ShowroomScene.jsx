@@ -240,6 +240,18 @@ export default function ShowroomScene() {
       envMapIntensity: 1.5
     });
 
+    // Warm Emissive LED Architectural Strip Material (Translucent Frosted Lens Cover + Emissive Core)
+    const luminousStripMaterial = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#FFEBD1'),    // Frosted architectural glass lens
+      transparent: true,
+      opacity: 0.75,                        // Translucent frosted glass look
+      roughness: 0.15,
+      metalness: 0.0,
+      emissive: new THREE.Color('#FFE6C2'), // Warm luxury champagne-amber glow (approx 2700K)
+      emissiveIntensity: 4.0,               // Vivid backlight bloom
+      toneMapped: false                     // Prevents color clamping, enabling HDR glow
+    });
+
     scene.traverse((child) => {
       if (!child.isMesh) return;
 
@@ -326,7 +338,13 @@ export default function ShowroomScene() {
         return;
       }
 
-      // ── H. Left Wall, Right Wall, Back Wall, Floor Base -> Plaster Wall Texture ──
+      // ── H. Luminous LED Architectural Backlight Strips ──
+      if (name.includes('luminous') || name.includes('strip')) {
+        child.material = luminousStripMaterial;
+        return;
+      }
+
+      // ── I. Left Wall, Right Wall, Back Wall, Floor Base -> Plaster Wall Texture ──
       // CRITICAL: Double-locked check to NEVER apply plaster wall texture to meshes with the "tile" word!
       if (
         !name.includes('tile') &&
@@ -343,7 +361,7 @@ export default function ShowroomScene() {
         return;
       }
 
-      // ── I. Vanity Base / Wood Details ──
+      // ── J. Vanity Base / Wood Details ──
       if (name.includes('vanity') || name.includes('cabinet') || name.includes('wood')) {
         child.material = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color('#E3DCCF'),
