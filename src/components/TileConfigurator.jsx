@@ -341,7 +341,7 @@ export default function TileConfigurator({
                 <span>{(TILE_SIZES.find(isActiveSize) || TILE_SIZES[0]).label} mm</span>
                 <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" style={{
                   transform: showSizeDropdown ? 'rotate(180deg)' : 'rotate(0deg)',
-                  transition: 'transform 0.3s ease'
+                  transition: `transform 0.3s ${EASE}`
                 }}>
                   <path d="m6 9 6 6 6-6"/>
                 </svg>
@@ -643,7 +643,7 @@ export default function TileConfigurator({
                 <span>{(TILE_SIZES.find(isActiveSize) || TILE_SIZES[0]).label} mm</span>
                 <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" style={{
                   transform: showSizeDropdown ? 'rotate(180deg)' : 'rotate(0deg)',
-                  transition: 'transform 0.3s ease'
+                  transition: `transform 0.3s ${EASE}`
                 }}>
                   <path d="m6 9 6 6 6-6"/>
                 </svg>
