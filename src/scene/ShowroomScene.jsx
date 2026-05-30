@@ -612,6 +612,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
           vec2 customUV = vec2(0.0);
           vec2 tileCoord = vec2(0.0);
           vec2 tileFract = vec2(0.0);
+          vec2 bevelSlope = vec2(0.0);
           `
         );
 
@@ -649,6 +650,56 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
             #else
               customUV = (uMappingMode > 1.5) ? (tileFract + randOffset) : tileFract;
             #endif
+
+            // --- Grout and Bevel calculations ---
+            vec2 fw = fwidth(tileCoord);
+            vec2 minGroutHalf = fw * 0.375;
+            vec2 groutHalf = max((uGroutWidth * 0.5) / uTileSize, minGroutHalf);
+
+            float gx = 1.0 - smoothstep(groutHalf.x - fw.x * 0.5, groutHalf.x + fw.x * 0.5, tileFract.x)
+                           + smoothstep(1.0 - groutHalf.x - fw.x * 0.5, 1.0 - groutHalf.x + fw.x * 0.5, tileFract.x);
+            float gy = 1.0 - smoothstep(groutHalf.y - fw.y * 0.5, groutHalf.y + fw.y * 0.5, tileFract.y)
+                           + smoothstep(1.0 - groutHalf.y - fw.y * 0.5, 1.0 - groutHalf.y + fw.y * 0.5, tileFract.y);
+            
+            float rawGroutHalfX = (uGroutWidth * 0.5) / uTileSize.x;
+            float rawGroutHalfY = (uGroutWidth * 0.5) / uTileSize.y;
+            
+            if (rawGroutHalfX < minGroutHalf.x) {
+              gx *= (rawGroutHalfX / minGroutHalf.x);
+            }
+            if (rawGroutHalfY < minGroutHalf.y) {
+              gy *= (rawGroutHalfY / minGroutHalf.y);
+            }
+
+            groutMask = clamp(gx + gy, 0.0, 1.0);
+
+            // Compute edge distances inside the tile (positive values mean inside the tile area)
+            float edgeDistX = min(tileFract.x - groutHalf.x, 1.0 - groutHalf.x - tileFract.x);
+            float edgeDistY = min(tileFract.y - groutHalf.y, 1.0 - groutHalf.y - tileFract.y);
+
+            // Physical bevel width in meters (5mm bevel)
+            float bevelPhys = 0.005;
+            vec2 bevelUV = bevelPhys / uTileSize;
+
+            bevelSlope = vec2(0.0);
+
+            // Slope intensity factor (strength of the bevel reflection catch)
+            float slopeStrength = 0.28;
+
+            if (groutMask < 0.9) {
+              if (edgeDistX > 0.0 && edgeDistX < bevelUV.x) {
+                float tX = edgeDistX / bevelUV.x;
+                float factorX = 1.0 - smoothstep(0.0, 1.0, tX);
+                float dirX = (tileFract.x < 0.5) ? -1.0 : 1.0;
+                bevelSlope.x = dirX * factorX * slopeStrength;
+              }
+              if (edgeDistY > 0.0 && edgeDistY < bevelUV.y) {
+                float tY = edgeDistY / bevelUV.y;
+                float factorY = 1.0 - smoothstep(0.0, 1.0, tY);
+                float dirY = (tileFract.y < 0.5) ? -1.0 : 1.0;
+                bevelSlope.y = dirY * factorY * slopeStrength;
+              }
+            }
           `
         );
 
@@ -666,16 +717,19 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
           `
         );
 
-        // Replace normal_fragment_maps to sample normal map using custom tile UVs
+        // Replace normal_fragment_maps to sample normal map using custom tile UVs + add bevel perturbation
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <normal_fragment_maps>',
           `
           #ifdef USE_NORMALMAP_TANGENTSPACE
             vec3 mapN = texture2D( normalMap, customUV ).xyz * 2.0 - 1.0;
             mapN.xy *= normalScale;
+            mapN.xy += bevelSlope;
             normal = normalize( tbn * mapN );
           #elif defined( USE_BUMPMAP )
             normal = perturbNormalArb( - vViewPosition, normal, dHdxy_fwd(), faceDirection );
+          #else
+            normal = normalize( tbn * vec3(bevelSlope, 1.0) );
           #endif
           `
         );
@@ -696,30 +750,6 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
           '#include <color_fragment>',
           `
           #include <color_fragment>
-
-          vec2 fw = fwidth(tileCoord);
-          
-          // Clamp minimum screen-space thickness to 0.75 pixels (minGroutHalf = fw * 0.375)
-          vec2 minGroutHalf = fw * 0.375;
-          vec2 groutHalf = max((uGroutWidth * 0.5) / uTileSize, minGroutHalf);
-
-          float gx = 1.0 - smoothstep(groutHalf.x - fw.x * 0.5, groutHalf.x + fw.x * 0.5, tileFract.x)
-                         + smoothstep(1.0 - groutHalf.x - fw.x * 0.5, 1.0 - groutHalf.x + fw.x * 0.5, tileFract.x);
-          float gy = 1.0 - smoothstep(groutHalf.y - fw.y * 0.5, groutHalf.y + fw.y * 0.5, tileFract.y)
-                         + smoothstep(1.0 - groutHalf.y - fw.y * 0.5, 1.0 - groutHalf.y + fw.y * 0.5, tileFract.y);
-          
-          // Fade density if smaller than 0.75 pixels on screen to maintain physical balance
-          float rawGroutHalfX = (uGroutWidth * 0.5) / uTileSize.x;
-          float rawGroutHalfY = (uGroutWidth * 0.5) / uTileSize.y;
-          
-          if (rawGroutHalfX < minGroutHalf.x) {
-            gx *= (rawGroutHalfX / minGroutHalf.x);
-          }
-          if (rawGroutHalfY < minGroutHalf.y) {
-            gy *= (rawGroutHalfY / minGroutHalf.y);
-          }
-
-          groutMask = clamp(gx + gy, 0.0, 1.0);
           diffuseColor.rgb = mix(diffuseColor.rgb, uGroutColor, groutMask);
           `
         );
