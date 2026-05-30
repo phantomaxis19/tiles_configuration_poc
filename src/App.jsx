@@ -11,7 +11,6 @@ import TileConfigurator from './components/TileConfigurator.jsx';
 
 function CinematicIntro({ isLoaded, controlsRef }) {
   const { camera, size } = useThree();
-  const animatingRef = useRef(false);
   const hasTriggeredRef = useRef(false);
   
   // Base desktop camera preset coordinates
@@ -46,40 +45,43 @@ function CinematicIntro({ isLoaded, controlsRef }) {
     if (isLoaded && !hasTriggeredRef.current) {
       hasTriggeredRef.current = true;
       camera.position.copy(startPos);
+      
       if (controlsRef.current) {
         controlsRef.current.target.copy(targetVal);
         controlsRef.current.enabled = false;
-        controlsRef.current.enableDamping = false; // Disable damping temporarily to prevent conflicts
+        controlsRef.current.enableDamping = false; // Disable damping temporarily during entrance sweep
         controlsRef.current.update();
       }
-      animatingRef.current = true;
+
+      // Smooth entrance zoom glide using GSAP with unified power2.inOut easing curve
+      gsap.to(camera.position, {
+        x: endPos.x,
+        y: endPos.y,
+        z: endPos.z,
+        duration: 2.2,
+        ease: 'power2.inOut'
+      });
+
+      gsap.to(controlsRef.current.target, {
+        x: targetVal.x,
+        y: targetVal.y,
+        z: targetVal.z,
+        duration: 2.2,
+        ease: 'power2.inOut',
+        onUpdate: () => {
+          if (controlsRef.current) controlsRef.current.update();
+        },
+        onComplete: () => {
+          if (controlsRef.current) {
+            controlsRef.current.enabled = true;
+            controlsRef.current.enableDamping = true; // Re-engage smooth damping for interactive rotation
+            controlsRef.current.update();
+          }
+          console.log("Cinematic intro completed smoothly via GSAP.");
+        }
+      });
     }
-  }, [isLoaded, camera, controlsRef, startPos]);
-
-  useFrame((state, delta) => {
-    if (!animatingRef.current || !controlsRef.current) return;
-
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, endPos.x, 2.8, delta);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, endPos.y, 2.8, delta);
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, endPos.z, 2.8, delta);
-
-    controlsRef.current.target.x = THREE.MathUtils.damp(controlsRef.current.target.x, targetVal.x, 2.8, delta);
-    controlsRef.current.target.y = THREE.MathUtils.damp(controlsRef.current.target.y, targetVal.y, 2.8, delta);
-    controlsRef.current.target.z = THREE.MathUtils.damp(controlsRef.current.target.z, targetVal.z, 2.8, delta);
-
-    controlsRef.current.update();
-
-    const dist = camera.position.distanceTo(endPos);
-    if (dist < 0.015) {
-      camera.position.copy(endPos);
-      controlsRef.current.target.copy(targetVal);
-      controlsRef.current.enabled = true;
-      controlsRef.current.enableDamping = true; // Re-enable damping for smooth orbit operations
-      controlsRef.current.update();
-      animatingRef.current = false;
-      console.log("Cinematic intro completed. OrbitControls engaged smoothly.");
-    }
-  });
+  }, [isLoaded, camera, controlsRef, startPos, endPos]);
 
   return null;
 }
@@ -931,7 +933,6 @@ export default function App() {
           maxDistance={12}
           minPolarAngle={Math.PI * 0.1}
           maxPolarAngle={Math.PI * 0.55}
-          target={[0.0, 0.8, 0.0]}
         />
       </Canvas>
     </div>
