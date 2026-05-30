@@ -186,7 +186,20 @@ function CADGuidelines({ wallTileConfig, floorTileConfig }) {
   );
 }
 
-export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileConfig, showDimensions, isMobile, isTablet }) {
+// ── Interactive Viewport Hotspot Anchor Component ──
+function Hotspot({ position, label, onClick }) {
+  return (
+    <Html position={position} center distanceFactor={5.5}>
+      <div className="hotspot-container" onClick={onClick}>
+        <div className="hotspot-ring" />
+        <div className="hotspot-center" />
+        <div className="hotspot-card">{label}</div>
+      </div>
+    </Html>
+  );
+}
+
+export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileConfig, showDimensions, isMobile, isTablet, onHotspotClick }) {
   // ── 0. Access R3F invalidate for demand-mode frame scheduling ──
   const { invalidate } = useThree();
 
@@ -1042,6 +1055,12 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
           floorTileConfig={floorTileConfig} 
         />
       )}
+
+      {/* ── Interactive Viewport Hotspot Anchors ── */}
+      <Hotspot position={[-1.48, 1.5, 0.75]} label="Customize Wall" onClick={() => onHotspotClick?.('wall')} />
+      <Hotspot position={[-0.46, 1.5, -1.0]} label="Customize Wall" onClick={() => onHotspotClick?.('wall')} />
+      <Hotspot position={[0.3, 0.095, 0.3]} label="Customize Floor" onClick={() => onHotspotClick?.('floor')} />
+      <Hotspot position={[-0.82, 1.35, -0.92]} label="Vanity View" onClick={() => onHotspotClick?.('vanity')} />
     </group>
   );
 }

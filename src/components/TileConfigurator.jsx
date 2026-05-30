@@ -54,9 +54,13 @@ export default function TileConfigurator({
   floorTileConfig,
   onFloorConfigChange,
   isNightMode,
-  onExportClick
+  onExportClick,
+  activeTab: propActiveTab,
+  onTabChange: propOnTabChange
 }) {
-  const [activeTab, setActiveTab] = useState('wall'); // 'wall' or 'floor'
+  const [localActiveTab, setLocalActiveTab] = useState('wall');
+  const activeTab = propActiveTab !== undefined ? propActiveTab : localActiveTab;
+  const setActiveTab = propOnTabChange !== undefined ? propOnTabChange : setLocalActiveTab;
   const [hoveredSize, setHoveredSize] = useState(null);
   const [hoveredLayout, setHoveredLayout] = useState(null);
   const [hoveredMat, setHoveredMat] = useState(null);

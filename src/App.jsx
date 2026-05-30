@@ -185,6 +185,7 @@ export default function App() {
   const [showExportModal, setShowExportModal] = useState(false);
   const [capturedScreenshot, setCapturedScreenshot] = useState(null);
   const [showDimensions, setShowDimensions] = useState(false);
+  const [activeTab, onTabChange] = useState('wall'); // Lifted activeTab state for hotspot integration
   
   const controlsRef = useRef(null);
   const cameraTweenRef = useRef(null);
@@ -253,6 +254,21 @@ export default function App() {
         cameraTweenRef.current = null;
       }
     });
+  };
+
+  const handleHotspotClick = (type) => {
+    if (type === 'wall') {
+      onTabChange('wall');
+      const wallPreset = presets.find(p => p.name === 'Wall Spec');
+      if (wallPreset) animateCamera(wallPreset);
+    } else if (type === 'floor') {
+      onTabChange('floor');
+      const floorPreset = presets.find(p => p.name === 'Floor Spec');
+      if (floorPreset) animateCamera(floorPreset);
+    } else if (type === 'vanity') {
+      const vanityPreset = presets.find(p => p.name === 'Vanity Spec');
+      if (vanityPreset) animateCamera(vanityPreset);
+    }
   };
 
   const handleLoaderComplete = () => {
@@ -468,6 +484,8 @@ export default function App() {
           onFloorConfigChange={setFloorTileConfig}
           isNightMode={isNightMode}
           onExportClick={handleExportTrigger}
+          activeTab={activeTab}
+          onTabChange={onTabChange}
         />
       )}
 
@@ -895,6 +913,7 @@ export default function App() {
           showDimensions={showDimensions}
           isMobile={isMobile}
           isTablet={isTablet}
+          onHotspotClick={handleHotspotClick}
         />
 
         {!(isMobile || isTablet) && (
