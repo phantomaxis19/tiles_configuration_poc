@@ -673,33 +673,21 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
 
             groutMask = clamp(gx + gy, 0.0, 1.0);
 
-            // Compute edge distances inside the tile (positive values mean inside the tile area)
-            float edgeDistX = min(tileFract.x - groutHalf.x, 1.0 - groutHalf.x - tileFract.x);
-            float edgeDistY = min(tileFract.y - groutHalf.y, 1.0 - groutHalf.y - tileFract.y);
-
             // Physical bevel width in meters (5mm bevel)
             float bevelPhys = 0.005;
             vec2 bevelUV = bevelPhys / uTileSize;
 
-            bevelSlope = vec2(0.0);
-
             // Slope intensity factor (strength of the bevel reflection catch)
             float slopeStrength = 0.28;
 
-            if (groutMask < 0.9) {
-              if (edgeDistX > 0.0 && edgeDistX < bevelUV.x) {
-                float tX = edgeDistX / bevelUV.x;
-                float factorX = 1.0 - smoothstep(0.0, 1.0, tX);
-                float dirX = (tileFract.x < 0.5) ? -1.0 : 1.0;
-                bevelSlope.x = dirX * factorX * slopeStrength;
-              }
-              if (edgeDistY > 0.0 && edgeDistY < bevelUV.y) {
-                float tY = edgeDistY / bevelUV.y;
-                float factorY = 1.0 - smoothstep(0.0, 1.0, tY);
-                float dirY = (tileFract.y < 0.5) ? -1.0 : 1.0;
-                bevelSlope.y = dirY * factorY * slopeStrength;
-              }
-            }
+            // Branch-free, mathematically continuous, and antialiased bevel calculations
+            float leftSlope = 1.0 - smoothstep(groutHalf.x, groutHalf.x + bevelUV.x, tileFract.x);
+            float rightSlope = smoothstep(1.0 - groutHalf.x - bevelUV.x, 1.0 - groutHalf.x, tileFract.x);
+            float bottomSlope = 1.0 - smoothstep(groutHalf.y, groutHalf.y + bevelUV.y, tileFract.y);
+            float topSlope = smoothstep(1.0 - groutHalf.y - bevelUV.y, 1.0 - groutHalf.y, tileFract.y);
+
+            bevelSlope.x = (-leftSlope + rightSlope) * slopeStrength * (1.0 - groutMask);
+            bevelSlope.y = (-bottomSlope + topSlope) * slopeStrength * (1.0 - groutMask);
           `
         );
 
