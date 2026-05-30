@@ -441,17 +441,17 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       );
     };
 
-    // Pure Anodized Satin Gold Material
+    // Champagne Anodized Brushed Gold Material (Clearcoat lowered for soft satin finish)
     const goldMaterial = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#C5A059'),
       metalness: 1.0,
-      roughness: 0.25,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.05,
-      envMapIntensity: 0.8
+      roughness: 0.32,
+      clearcoat: 0.1,
+      clearcoatRoughness: 0.1,
+      envMapIntensity: 0.45
     });
 
-    // Premium Realistic Tint Glass
+    // Premium Realistic Tint Glass (Subtle reflections)
     const luxuryGlassMaterial = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#EAF0F2'),
       transparent: true,
@@ -461,15 +461,15 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       metalness: 0.1,
       clearcoat: 1.0,
       clearcoatRoughness: 0.01,
-      envMapIntensity: 1.2
+      envMapIntensity: 0.7
     });
 
-    // Perfect Mirror Material
+    // Perfect Mirror Material (Balanced reflection)
     const mirrorMaterial = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#FFFFFF'),
       metalness: 1.0,
       roughness: 0.0,
-      envMapIntensity: 1.0
+      envMapIntensity: 0.9
     });
 
     // Foliage Leaf Material
@@ -515,7 +515,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
         clearcoat: 1.0,
         clearcoatRoughness: 0.03,
         normalScale: new THREE.Vector2(0.6, 0.6),
-        envMapIntensity: 0.8
+        envMapIntensity: 0.5
       });
 
       const tileUniforms = {
@@ -884,15 +884,16 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
     plasterMaterial.envMapIntensity = 0.2 * envScale;
     travertineMaterial.envMapIntensity = 0.3 * envScale;
     porcelainMaterial.envMapIntensity = 0.35 * envScale;
-    goldMaterial.envMapIntensity = 0.8 * envScale;
-    luxuryGlassMaterial.envMapIntensity = 1.2 * envScale;
-    mirrorMaterial.envMapIntensity = 1.0 * envScale;
+    goldMaterial.envMapIntensity = 0.45 * envScale; // Softer champagne anodized sheen
+    luxuryGlassMaterial.envMapIntensity = 0.7 * envScale;   // Quieter reflections
+    mirrorMaterial.envMapIntensity = 0.9 * envScale;        // Refined mirror reflectivity
     leafMaterial.envMapIntensity = 0.25 * envScale;
 
-    leftWallTileMaterial.envMapIntensity = 0.8 * envScale;
-    backLeftWallTileMaterial.envMapIntensity = 0.8 * envScale;
-    backRightWallTileMaterial.envMapIntensity = 0.8 * envScale;
-    floorTileMaterial.envMapIntensity = 0.8 * envScale;
+    // Harmonious tile glazes that showcase marble veins without washing out
+    leftWallTileMaterial.envMapIntensity = 0.5 * envScale;
+    backLeftWallTileMaterial.envMapIntensity = 0.5 * envScale;
+    backRightWallTileMaterial.envMapIntensity = 0.5 * envScale;
+    floorTileMaterial.envMapIntensity = 0.55 * envScale;
 
     luminousStripMaterial.color.set(isNightMode ? '#FFD2A0' : '#EAE6DF');
     luminousStripMaterial.emissiveIntensity = isNightMode ? 3.2 : 0.0;
