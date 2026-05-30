@@ -186,9 +186,9 @@ function CADGuidelines({ wallTileConfig, floorTileConfig }) {
   );
 }
 
-export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileConfig, showDimensions }) {
-  // ── 0. Access R3F invalidate and viewport size for responsive layout adjustments ──
-  const { invalidate, size } = useThree();
+export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileConfig, showDimensions, isMobile, isTablet }) {
+  // ── 0. Access R3F invalidate for demand-mode frame scheduling ──
+  const { invalidate } = useThree();
 
   // ── 1. Load the Bathroom GLB Mesh ──
   const { scene } = useGLTF('/bathroom.glb');
@@ -938,8 +938,6 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
     luminousStripMaterial
   ]);
 
-  const isMobile = size.width < 600;
-  const isTablet = size.width >= 600 && size.width < 960;
   const yOffset = isMobile ? 0.28 : (isTablet ? 0.14 : 0);
 
   return (

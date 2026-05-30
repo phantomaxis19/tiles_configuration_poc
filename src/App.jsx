@@ -878,6 +878,8 @@ export default function App() {
           wallTileConfig={wallTileConfig} 
           floorTileConfig={floorTileConfig} 
           showDimensions={showDimensions}
+          isMobile={isMobile}
+          isTablet={isTablet}
         />
 
         {!(isMobile || isTablet) && (
