@@ -136,7 +136,7 @@ export default function App() {
     if (isLoaded) {
       const timer = setTimeout(() => {
         setLoaderVisible(false);
-      }, 3000); // 3 seconds matches the GSAP luxury lift transition timeline perfectly
+      }, 200); // 200ms unmounts the loader instantly after it completes its vertical slide-up
       return () => clearTimeout(timer);
     }
   }, [isLoaded]);
@@ -263,7 +263,7 @@ export default function App() {
   };
 
   return (
-    <div style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden' }}>
+    <div style={{ width: '100vw', height: '100dvh', position: 'relative', overflow: 'hidden' }}>
       
       {/* Typographic Luxury Loader Overlay */}
       {loaderVisible && <Loader onComplete={handleLoaderComplete} />}
