@@ -649,36 +649,39 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
           `
         );
 
+        // Replace map_fragment to sample diffuse using our custom tile UVs
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <map_fragment>',
           `
           #ifdef USE_MAP
-            vec4 texelColor = texture2D( map, customUV );
-            texelColor = mapTexelToLinear( texelColor );
-            diffuseColor *= texelColor;
+            vec4 sampledDiffuseColor = texture2D( map, customUV );
+            #ifdef DECODE_VIDEO_TEXTURE
+              sampledDiffuseColor = vec4( mix( pow( sampledDiffuseColor.rgb * 0.9478672986 + vec3( 0.0521327014 ), vec3( 2.4 ) ), sampledDiffuseColor.rgb * 0.0773993808, vec3( lessThanEqual( sampledDiffuseColor.rgb, vec3( 0.04045 ) ) ) ), sampledDiffuseColor.w );
+            #endif
+            diffuseColor *= sampledDiffuseColor;
           #endif
           `
         );
 
+        // Replace normal_fragment_maps to sample normal map using custom tile UVs
         shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <normalmap_fragment_begin>',
+          '#include <normal_fragment_maps>',
           `
-          #ifdef USE_NORMALMAP
-            // Sample normal map using our custom aligned/randomized UVs
+          #ifdef USE_NORMALMAP_TANGENTSPACE
             vec3 mapN = texture2D( normalMap, customUV ).xyz * 2.0 - 1.0;
             mapN.xy *= normalScale;
-            #ifdef DOUBLE_SIDED
-              rawNormal = normalize( tTangent * mapN.x + tBitangent * mapN.y + tNormal * mapN.z );
-            #else
-              rawNormal = normalize( tTangent * mapN.x + tBitangent * mapN.y + tNormal * mapN.z );
-            #endif
+            normal = normalize( tbn * mapN );
+          #elif defined( USE_BUMPMAP )
+            normal = perturbNormalArb( - vViewPosition, normal, dHdxy_fwd(), faceDirection );
           #endif
           `
         );
 
+        // Replace roughnessmap_fragment to sample roughness using custom tile UVs
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <roughnessmap_fragment>',
           `
+          float roughnessFactor = roughness;
           #ifdef USE_ROUGHNESSMAP
             vec4 texelRoughness = texture2D( roughnessMap, customUV );
             roughnessFactor *= texelRoughness.g;
