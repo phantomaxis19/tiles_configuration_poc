@@ -532,6 +532,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
         uGroutWidth: { value: 0.003 },
         uGroutColor: { value: new THREE.Vector3(0.29, 0.29, 0.29) },
         uTileOffset: { value: 0.0 },
+        uMappingMode: { value: 2.0 } // Default to local + random offset
       };
 
       // Exclude textureKey from cache key to completely prevent shader compiles during texture swaps
@@ -547,6 +548,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
           shader.uniforms.uGroutWidth.value = conf.groutWidth;
           shader.uniforms.uGroutColor.value.set(conf.groutColor[0], conf.groutColor[1], conf.groutColor[2]);
           shader.uniforms.uTileOffset.value = conf.layout === 'brick' ? 0.5 : 0.0;
+          shader.uniforms.uMappingMode.value = (conf.textureLeft === 'mosaic') ? 1.0 : 2.0;
         } else if (namePrefix === 'wall_backleft') {
           wallBackLeftUniformsRef.current = shader.uniforms;
           const conf = wallTileConfigRef.current;
@@ -554,6 +556,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
           shader.uniforms.uGroutWidth.value = conf.groutWidth;
           shader.uniforms.uGroutColor.value.set(conf.groutColor[0], conf.groutColor[1], conf.groutColor[2]);
           shader.uniforms.uTileOffset.value = conf.layout === 'brick' ? 0.5 : 0.0;
+          shader.uniforms.uMappingMode.value = (conf.textureBackLeft === 'mosaic') ? 1.0 : 2.0;
         } else if (namePrefix === 'wall_backright') {
           wallBackRightUniformsRef.current = shader.uniforms;
           const conf = wallTileConfigRef.current;
@@ -561,6 +564,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
           shader.uniforms.uGroutWidth.value = conf.groutWidth;
           shader.uniforms.uGroutColor.value.set(conf.groutColor[0], conf.groutColor[1], conf.groutColor[2]);
           shader.uniforms.uTileOffset.value = conf.layout === 'brick' ? 0.5 : 0.0;
+          shader.uniforms.uMappingMode.value = (conf.textureBackRight === 'mosaic') ? 1.0 : 2.0;
         } else if (namePrefix === 'floor') {
           floorUniformsRef.current = shader.uniforms;
           const conf = floorTileConfigRef.current;
@@ -568,6 +572,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
           shader.uniforms.uGroutWidth.value = conf.groutWidth;
           shader.uniforms.uGroutColor.value.set(conf.groutColor[0], conf.groutColor[1], conf.groutColor[2]);
           shader.uniforms.uTileOffset.value = conf.layout === 'brick' ? 0.5 : 0.0;
+          shader.uniforms.uMappingMode.value = (conf.textureSet === 'mosaic') ? 1.0 : 2.0;
         }
 
         shader.vertexShader = shader.vertexShader.replace(
@@ -598,8 +603,86 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
           uniform float uGroutWidth;
           uniform vec3 uGroutColor;
           uniform float uTileOffset;
+          uniform float uMappingMode; // 0.0: Continuous, 1.0: Aligned, 2.0: Randomized
 
           float groutMask = 0.0;
+          vec2 customUV = vec2(0.0);
+          vec2 tileCoord = vec2(0.0);
+          vec2 tileFract = vec2(0.0);
+          `
+        );
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          'void main() {',
+          `
+          void main() {
+            vec3 absN = abs(vWorldNormal_custom);
+            vec2 tileUV;
+            if (absN.y > absN.x && absN.y > absN.z) {
+              tileUV = vWorldPosition.xz;
+            } else if (absN.x > absN.z) {
+              tileUV = vWorldPosition.zy;
+            } else {
+              tileUV = vWorldPosition.xy;
+            }
+
+            tileCoord = tileUV / uTileSize;
+
+            if (uTileOffset > 0.01) {
+              float row = floor(tileCoord.y);
+              tileCoord.x += uTileOffset * mod(row, 2.0);
+            }
+
+            vec2 tileIndex = floor(tileCoord);
+            tileFract = fract(tileCoord);
+
+            // Pseudo-random offset based on tile grid index
+            float h1 = fract(sin(dot(tileIndex, vec2(127.1, 311.7))) * 43758.5453123);
+            float h2 = fract(cos(dot(tileIndex, vec2(93.912, 45.129))) * 23412.9512313);
+            vec2 randOffset = vec2(h1, h2);
+
+            #ifdef USE_MAP
+              customUV = (uMappingMode > 0.5) ? ((uMappingMode > 1.5) ? (tileFract + randOffset) : tileFract) : vMapUv;
+            #else
+              customUV = (uMappingMode > 1.5) ? (tileFract + randOffset) : tileFract;
+            #endif
+          `
+        );
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `
+          #ifdef USE_MAP
+            vec4 texelColor = texture2D( map, customUV );
+            texelColor = mapTexelToLinear( texelColor );
+            diffuseColor *= texelColor;
+          #endif
+          `
+        );
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <normalmap_fragment_begin>',
+          `
+          #ifdef USE_NORMALMAP
+            // Sample normal map using our custom aligned/randomized UVs
+            vec3 mapN = texture2D( normalMap, customUV ).xyz * 2.0 - 1.0;
+            mapN.xy *= normalScale;
+            #ifdef DOUBLE_SIDED
+              rawNormal = normalize( tTangent * mapN.x + tBitangent * mapN.y + tNormal * mapN.z );
+            #else
+              rawNormal = normalize( tTangent * mapN.x + tBitangent * mapN.y + tNormal * mapN.z );
+            #endif
+          #endif
+          `
+        );
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <roughnessmap_fragment>',
+          `
+          #ifdef USE_ROUGHNESSMAP
+            vec4 texelRoughness = texture2D( roughnessMap, customUV );
+            roughnessFactor *= texelRoughness.g;
+          #endif
           `
         );
 
@@ -608,34 +691,16 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
           `
           #include <color_fragment>
 
-          vec3 absN = abs(vWorldNormal_custom);
-          vec2 tileUV;
-          if (absN.y > absN.x && absN.y > absN.z) {
-            tileUV = vWorldPosition.xz;
-          } else if (absN.x > absN.z) {
-            tileUV = vWorldPosition.zy;
-          } else {
-            tileUV = vWorldPosition.xy;
-          }
-
-          vec2 tileCoord = tileUV / uTileSize;
-
-          if (uTileOffset > 0.01) {
-            float row = floor(tileCoord.y);
-            tileCoord.x += uTileOffset * mod(row, 2.0);
-          }
-
-          vec2 f = fract(tileCoord);
           vec2 fw = fwidth(tileCoord);
           
           // Clamp minimum screen-space thickness to 0.75 pixels (minGroutHalf = fw * 0.375)
           vec2 minGroutHalf = fw * 0.375;
           vec2 groutHalf = max((uGroutWidth * 0.5) / uTileSize, minGroutHalf);
 
-          float gx = 1.0 - smoothstep(groutHalf.x - fw.x * 0.5, groutHalf.x + fw.x * 0.5, f.x)
-                         + smoothstep(1.0 - groutHalf.x - fw.x * 0.5, 1.0 - groutHalf.x + fw.x * 0.5, f.x);
-          float gy = 1.0 - smoothstep(groutHalf.y - fw.y * 0.5, groutHalf.y + fw.y * 0.5, f.y)
-                         + smoothstep(1.0 - groutHalf.y - fw.y * 0.5, 1.0 - groutHalf.y + fw.y * 0.5, f.y);
+          float gx = 1.0 - smoothstep(groutHalf.x - fw.x * 0.5, groutHalf.x + fw.x * 0.5, tileFract.x)
+                         + smoothstep(1.0 - groutHalf.x - fw.x * 0.5, 1.0 - groutHalf.x + fw.x * 0.5, tileFract.x);
+          float gy = 1.0 - smoothstep(groutHalf.y - fw.y * 0.5, groutHalf.y + fw.y * 0.5, tileFract.y)
+                         + smoothstep(1.0 - groutHalf.y - fw.y * 0.5, 1.0 - groutHalf.y + fw.y * 0.5, tileFract.y);
           
           // Fade density if smaller than 0.75 pixels on screen to maintain physical balance
           float rawGroutHalfX = (uGroutWidth * 0.5) / uTileSize.x;
@@ -650,14 +715,6 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
 
           groutMask = clamp(gx + gy, 0.0, 1.0);
           diffuseColor.rgb = mix(diffuseColor.rgb, uGroutColor, groutMask);
-          `
-        );
-
-        shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <roughnessmap_fragment>',
-          `
-          #include <roughnessmap_fragment>
-          roughnessFactor = mix(roughnessFactor, 0.85, groutMask);
           `
         );
       };
@@ -868,6 +925,9 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
     leftWallTileMaterial.normalMap = leftSet.nor;
     leftWallTileMaterial.roughnessMap = leftSet.rough;
     leftWallTileMaterial.needsUpdate = true;
+    if (wallLeftUniformsRef.current) {
+      wallLeftUniformsRef.current.uMappingMode.value = (wallTileConfig.textureLeft === 'mosaic') ? 1.0 : 2.0;
+    }
     invalidate();
   }, [wallTileConfig.textureLeft, leftWallTileMaterial, textureSets, invalidate]);
 
@@ -877,6 +937,9 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
     backLeftWallTileMaterial.normalMap = backLeftSet.nor;
     backLeftWallTileMaterial.roughnessMap = backLeftSet.rough;
     backLeftWallTileMaterial.needsUpdate = true;
+    if (wallBackLeftUniformsRef.current) {
+      wallBackLeftUniformsRef.current.uMappingMode.value = (wallTileConfig.textureBackLeft === 'mosaic') ? 1.0 : 2.0;
+    }
     invalidate();
   }, [wallTileConfig.textureBackLeft, backLeftWallTileMaterial, textureSets, invalidate]);
 
@@ -886,6 +949,9 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
     backRightWallTileMaterial.normalMap = backRightSet.nor;
     backRightWallTileMaterial.roughnessMap = backRightSet.rough;
     backRightWallTileMaterial.needsUpdate = true;
+    if (wallBackRightUniformsRef.current) {
+      wallBackRightUniformsRef.current.uMappingMode.value = (wallTileConfig.textureBackRight === 'mosaic') ? 1.0 : 2.0;
+    }
     invalidate();
   }, [wallTileConfig.textureBackRight, backRightWallTileMaterial, textureSets, invalidate]);
 
@@ -895,6 +961,9 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
     floorTileMaterial.normalMap = floorSet.nor;
     floorTileMaterial.roughnessMap = floorSet.rough;
     floorTileMaterial.needsUpdate = true;
+    if (floorUniformsRef.current) {
+      floorUniformsRef.current.uMappingMode.value = (floorTileConfig.textureSet === 'mosaic') ? 1.0 : 2.0;
+    }
     invalidate();
   }, [floorTileConfig.textureSet, floorTileMaterial, textureSets, invalidate]);
 
