@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useThree, invalidate as globalInvalidate } from '@react-three/fiber';
 import { OrbitControls, Environment } from '@react-three/drei';
 import { EffectComposer, Bloom, ToneMapping } from '@react-three/postprocessing';
 import * as THREE from 'three';
@@ -9,8 +9,8 @@ import Loader from './components/Loader.jsx';
 import ShowroomScene from './scene/ShowroomScene.jsx';
 import TileConfigurator from './components/TileConfigurator.jsx';
 
-function CinematicIntro({ isLoaded, controlsRef }) {
-  const { camera, size } = useThree();
+function CinematicIntro({ isLoaded, controlsRef, cameraTweenRef }) {
+  const { camera, size, invalidate } = useThree();
   const hasTriggeredRef = useRef(false);
   
   // Base desktop camera preset coordinates
@@ -41,6 +41,17 @@ function CinematicIntro({ isLoaded, controlsRef }) {
     return p;
   }, [size.width, size.height]);
 
+  // Instantly position camera at startPos on mount/resize to prevent post-loader snaps
+  useLayoutEffect(() => {
+    camera.position.copy(startPos);
+    const controls = controlsRef.current;
+    if (controls) {
+      controls.target.copy(targetVal);
+      controls.update();
+    }
+    invalidate();
+  }, [camera, startPos, controlsRef, invalidate]);
+
   useEffect(() => {
     if (isLoaded && !hasTriggeredRef.current) {
       hasTriggeredRef.current = true;
@@ -63,7 +74,7 @@ function CinematicIntro({ isLoaded, controlsRef }) {
           tarZ: controls.target.z
         };
 
-        gsap.to(animState, {
+        cameraTweenRef.current = gsap.to(animState, {
           posX: endPos.x,
           posY: endPos.y,
           posZ: endPos.z,
@@ -76,23 +87,25 @@ function CinematicIntro({ isLoaded, controlsRef }) {
             camera.position.set(animState.posX, animState.posY, animState.posZ);
             controls.target.set(animState.tarX, animState.tarY, animState.tarZ);
             controls.update();
+            invalidate(); // Guarantee R3F frame draw on every tick of the transition
           },
           onComplete: () => {
             controls.enabled = true;
             controls.enableDamping = true; // Re-engage smooth damping for interactive rotation
             controls.update();
+            cameraTweenRef.current = null;
             console.log("Cinematic intro completed smoothly via unified GSAP tween.");
           }
         });
       }
     }
-  }, [isLoaded, camera, controlsRef, startPos, endPos]);
+  }, [isLoaded, camera, controlsRef, startPos, endPos, cameraTweenRef, invalidate]);
 
   return null;
 }
 
 function ResponsiveCamera() {
-  const { camera, size } = useThree();
+  const { camera, size, invalidate } = useThree();
 
   useEffect(() => {
     const aspect = size.width / size.height;
@@ -107,7 +120,8 @@ function ResponsiveCamera() {
       camera.fov = 40;
     }
     camera.updateProjectionMatrix();
-  }, [size.width, size.height, camera]);
+    invalidate();
+  }, [size.width, size.height, camera, invalidate]);
 
   return null;
 }
@@ -230,6 +244,7 @@ export default function App() {
         camera.position.set(animState.posX, animState.posY, animState.posZ);
         controls.target.set(animState.tarX, animState.tarY, animState.tarZ);
         controls.update();
+        globalInvalidate(); // Force frame draw globally to prevent stuttering in demand mode
       },
       onComplete: () => {
         controls.enabled = true;
@@ -895,7 +910,11 @@ export default function App() {
         )}
 
         <ResponsiveCamera />
-        <CinematicIntro isLoaded={isLoaded} controlsRef={controlsRef} />
+        <CinematicIntro 
+          isLoaded={isLoaded} 
+          controlsRef={controlsRef} 
+          cameraTweenRef={cameraTweenRef} 
+        />
 
 
         <OrbitControls
