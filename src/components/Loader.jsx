@@ -61,8 +61,8 @@ export default function Loader({ onComplete }) {
         duration: 2.2,
         ease: 'power2.inOut',
         delay: 0.3,
-        onStart: () => {
-          // Trigger the camera zoom glide concurrently as the curtain begins lifting!
+        onComplete: () => {
+          // Trigger camera sweep & UI mount after the curtain has fully exited the viewport
           if (onComplete) onComplete();
         }
       });
