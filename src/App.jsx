@@ -46,40 +46,45 @@ function CinematicIntro({ isLoaded, controlsRef }) {
       hasTriggeredRef.current = true;
       camera.position.copy(startPos);
       
-      if (controlsRef.current) {
-        controlsRef.current.target.copy(targetVal);
-        controlsRef.current.enabled = false;
-        controlsRef.current.enableDamping = false; // Disable damping temporarily during entrance sweep
-        controlsRef.current.update();
-      }
+      const controls = controlsRef.current;
+      if (controls) {
+        controls.target.copy(targetVal);
+        controls.enabled = false;
+        controls.enableDamping = false; // Disable damping temporarily during entrance sweep
+        controls.update();
 
-      // Smooth entrance zoom glide using GSAP with unified power2.inOut easing curve
-      gsap.to(camera.position, {
-        x: endPos.x,
-        y: endPos.y,
-        z: endPos.z,
-        duration: 2.2,
-        ease: 'power2.inOut'
-      });
+        // Mathematically unified single state object to guarantee perfect synchronization
+        const animState = {
+          posX: camera.position.x,
+          posY: camera.position.y,
+          posZ: camera.position.z,
+          tarX: controls.target.x,
+          tarY: controls.target.y,
+          tarZ: controls.target.z
+        };
 
-      gsap.to(controlsRef.current.target, {
-        x: targetVal.x,
-        y: targetVal.y,
-        z: targetVal.z,
-        duration: 2.2,
-        ease: 'power2.inOut',
-        onUpdate: () => {
-          if (controlsRef.current) controlsRef.current.update();
-        },
-        onComplete: () => {
-          if (controlsRef.current) {
-            controlsRef.current.enabled = true;
-            controlsRef.current.enableDamping = true; // Re-engage smooth damping for interactive rotation
-            controlsRef.current.update();
+        gsap.to(animState, {
+          posX: endPos.x,
+          posY: endPos.y,
+          posZ: endPos.z,
+          tarX: targetVal.x,
+          tarY: targetVal.y,
+          tarZ: targetVal.z,
+          duration: 2.2,
+          ease: 'power2.inOut',
+          onUpdate: () => {
+            camera.position.set(animState.posX, animState.posY, animState.posZ);
+            controls.target.set(animState.tarX, animState.tarY, animState.tarZ);
+            controls.update();
+          },
+          onComplete: () => {
+            controls.enabled = true;
+            controls.enableDamping = true; // Re-engage smooth damping for interactive rotation
+            controls.update();
+            console.log("Cinematic intro completed smoothly via unified GSAP tween.");
           }
-          console.log("Cinematic intro completed smoothly via GSAP.");
-        }
-      });
+        });
+      }
     }
   }, [isLoaded, camera, controlsRef, startPos, endPos]);
 
@@ -168,18 +173,21 @@ export default function App() {
   const [showDimensions, setShowDimensions] = useState(false);
   
   const controlsRef = useRef(null);
+  const cameraTweenRef = useRef(null);
 
   const animateCamera = (preset) => {
     const controls = controlsRef.current;
     if (!controls) return;
     const camera = controls.object;
 
-    // Kill any in-progress camera tweens to prevent callback conflicts on rapid clicks
-    gsap.killTweensOf(camera.position);
-    gsap.killTweensOf(controls.target);
+    // Kill any active GSAP tweens on camera/controls to prevent overlap conflicts or lingering callbacks
+    if (cameraTweenRef.current) {
+      cameraTweenRef.current.kill();
+      cameraTweenRef.current = null;
+    }
 
     controls.enabled = false;
-    controls.enableDamping = false; // Disable damping temporarily during cinematic sweep to prevent conflict stutters
+    controls.enableDamping = false; // Disable damping temporarily during preset sweep to prevent conflicts
     setActivePreset(preset.name);
 
     // Calculate responsive camera position vector on portrait screens (aspect < 1.0)
@@ -199,27 +207,35 @@ export default function App() {
       targetZ = preset.lookAt[2] + dz * scale;
     }
 
-    gsap.to(camera.position, {
-      x: targetX,
-      y: targetY,
-      z: targetZ,
-      duration: 1.8,
-      ease: 'power2.inOut'
-    });
+    // Unified transition state object to synchronize camera and controls perfectly in a single frame tick
+    const animState = {
+      posX: camera.position.x,
+      posY: camera.position.y,
+      posZ: camera.position.z,
+      tarX: controls.target.x,
+      tarY: controls.target.y,
+      tarZ: controls.target.z
+    };
 
-    gsap.to(controls.target, {
-      x: preset.lookAt[0],
-      y: preset.lookAt[1],
-      z: preset.lookAt[2],
+    cameraTweenRef.current = gsap.to(animState, {
+      posX: targetX,
+      posY: targetY,
+      posZ: targetZ,
+      tarX: preset.lookAt[0],
+      tarY: preset.lookAt[1],
+      tarZ: preset.lookAt[2],
       duration: 1.8,
       ease: 'power2.inOut',
       onUpdate: () => {
+        camera.position.set(animState.posX, animState.posY, animState.posZ);
+        controls.target.set(animState.tarX, animState.tarY, animState.tarZ);
         controls.update();
       },
       onComplete: () => {
         controls.enabled = true;
         controls.enableDamping = true; // Re-enable damping for smooth interactive orbit rotation
         controls.update();
+        cameraTweenRef.current = null;
       }
     });
   };
