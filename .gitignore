@@ -34,3 +34,6 @@ assets/
 optimize_textures.py
 skills/
 *.pdf
+
+# Local Documentation / Q&A
+docs/
