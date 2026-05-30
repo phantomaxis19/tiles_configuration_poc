@@ -13,13 +13,14 @@ export default function Loader({ onComplete }) {
   const [smoothProgress, setSmoothProgress] = useState(0);
 
   useEffect(() => {
-    // Animate progress smoothly
-    gsap.to({ val: smoothProgress }, {
+    // Animate progress smoothly using a lexically-scoped target object to prevent minifier 'this' context bindings crashes
+    const targetObj = { val: smoothProgress };
+    gsap.to(targetObj, {
       val: progress,
       duration: 0.4,
       ease: 'power2.inOut',
-      onUpdate: function () {
-        setSmoothProgress(Math.min(Math.round(this.targets()[0].val), 100));
+      onUpdate: () => {
+        setSmoothProgress(Math.min(Math.round(targetObj.val), 100));
       }
     });
   }, [progress]);
