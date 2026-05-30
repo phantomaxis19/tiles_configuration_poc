@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Canvas, useThree, useFrame } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, Environment } from '@react-three/drei';
 import { EffectComposer, Bloom, ToneMapping } from '@react-three/postprocessing';
 import * as THREE from 'three';
@@ -107,46 +107,14 @@ function ResponsiveCamera() {
   return null;
 }
 
-// ── Method A: Real-Time Debug Camera Position Logger ──
-function DebugLogger({ controlsRef, onUserInteract }) {
-  const { camera } = useThree();
 
-  useEffect(() => {
-    const controls = controlsRef.current;
-    if (!controls) return;
-
-    let isInteracting = false;
-    
-    const handleStart = () => {
-      isInteracting = true;
-    };
-    
-    const handleEnd = () => {
-      isInteracting = false;
-    };
-
-    const handleChange = () => {
-      console.log(
-        `POS: [${camera.position.x.toFixed(2)}, ${camera.position.y.toFixed(2)}, ${camera.position.z.toFixed(2)}] | TGT: [${controls.target.x.toFixed(2)}, ${controls.target.y.toFixed(2)}, ${controls.target.z.toFixed(2)}]`
-      );
-      if (isInteracting && onUserInteract) {
-        onUserInteract();
-      }
-    };
-
-    controls.addEventListener('start', handleStart);
-    controls.addEventListener('end', handleEnd);
-    controls.addEventListener('change', handleChange);
-    
-    return () => {
-      controls.removeEventListener('start', handleStart);
-      controls.removeEventListener('end', handleEnd);
-      controls.removeEventListener('change', handleChange);
-    };
-  }, [controlsRef, camera, onUserInteract]);
-
-  return null;
-}
+// ── Cinematic Camera Preset Positions (module-level constant) ──
+const presets = [
+  { name: 'Panoramic',   pos: [5.64, 2.61, -4.86], lookAt: [0.05, 0.85, -0.02] },
+  { name: 'Wall Spec',   pos: [3.16, 2.22, -1.95], lookAt: [-1.48, 1.48, 0.52]  },
+  { name: 'Floor Spec',  pos: [4.82, 1.95, -3.88], lookAt: [0.22, 0.38, -0.22]  },
+  { name: 'Vanity Spec', pos: [3.12, 1.82, -4.12], lookAt: [-0.82, 1.22, -0.92] },
+];
 
 export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
@@ -201,33 +169,14 @@ export default function App() {
   
   const controlsRef = useRef(null);
 
-  const presets = [
-    {
-      name: 'Panoramic',
-      pos: [5.64, 2.61, -4.86],
-      lookAt: [0.05, 0.85, -0.02]
-    },
-    {
-      name: 'Wall Spec',
-      pos: [3.16, 2.22, -1.95],
-      lookAt: [-1.48, 1.48, 0.52]
-    },
-    {
-      name: 'Floor Spec',
-      pos: [4.82, 1.95, -3.88],
-      lookAt: [0.22, 0.38, -0.22]
-    },
-    {
-      name: 'Vanity Spec',
-      pos: [3.12, 1.82, -4.12],
-      lookAt: [-0.82, 1.22, -0.92]
-    }
-  ];
-
   const animateCamera = (preset) => {
     const controls = controlsRef.current;
     if (!controls) return;
     const camera = controls.object;
+
+    // Kill any in-progress camera tweens to prevent callback conflicts on rapid clicks
+    gsap.killTweensOf(camera.position);
+    gsap.killTweensOf(controls.target);
 
     controls.enabled = false;
     controls.enableDamping = false; // Disable damping temporarily during cinematic sweep to prevent conflict stutters
@@ -269,7 +218,7 @@ export default function App() {
       },
       onComplete: () => {
         controls.enabled = true;
-        controls.enableDamping = true; // Re-enable dampings for smooth interactive orbit rotation
+        controls.enableDamping = true; // Re-enable damping for smooth interactive orbit rotation
         controls.update();
       }
     });
@@ -346,7 +295,7 @@ export default function App() {
             alignItems: 'center',
             justifyContent: 'center',
             boxShadow: isNightMode ? '0 10px 40px rgba(0,0,0,0.5)' : '0 10px 40px rgba(197, 160, 89, 0.06)',
-            transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+            transition: 'background 0.4s cubic-bezier(0.45,0,0.55,1), color 0.4s cubic-bezier(0.45,0,0.55,1), box-shadow 0.4s cubic-bezier(0.45,0,0.55,1)',
             outline: 'none',
           }}
           title="Toggle live CAD dimension guidelines"
@@ -374,7 +323,7 @@ export default function App() {
           display: 'flex',
           gap: '2px',
           boxShadow: isNightMode ? '0 10px 40px rgba(0,0,0,0.5)' : '0 10px 40px rgba(197, 160, 89, 0.06)',
-          transition: 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
+          transition: 'background 0.5s cubic-bezier(0.45,0,0.55,1), border-color 0.5s cubic-bezier(0.45,0,0.55,1), box-shadow 0.5s cubic-bezier(0.45,0,0.55,1)',
         }}>
           <button
             onClick={() => setIsNightMode(false)}
@@ -393,7 +342,7 @@ export default function App() {
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+              transition: 'background 0.4s cubic-bezier(0.45,0,0.55,1), color 0.4s cubic-bezier(0.45,0,0.55,1)',
             }}
           >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -420,7 +369,7 @@ export default function App() {
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+              transition: 'background 0.4s cubic-bezier(0.45,0,0.55,1), color 0.4s cubic-bezier(0.45,0,0.55,1)',
             }}
           >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -448,7 +397,7 @@ export default function App() {
           display: 'flex',
           gap: '4px',
           boxShadow: isNightMode ? '0 10px 40px rgba(0,0,0,0.5)' : '0 10px 40px rgba(197, 160, 89, 0.06)',
-          transition: 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
+          transition: 'background 0.5s cubic-bezier(0.45,0,0.55,1), border-color 0.5s cubic-bezier(0.45,0,0.55,1), box-shadow 0.5s cubic-bezier(0.45,0,0.55,1)',
         }}>
           {presets.map((preset) => {
             const active = activePreset === preset.name;
@@ -468,7 +417,7 @@ export default function App() {
                   letterSpacing: '0.12em',
                   textTransform: 'uppercase',
                   cursor: 'pointer',
-                  transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+                  transition: 'background 0.4s cubic-bezier(0.45,0,0.55,1), color 0.4s cubic-bezier(0.45,0,0.55,1)',
                   outline: 'none',
                 }}
               >
@@ -503,7 +452,7 @@ export default function App() {
           background: 'rgba(16, 16, 17, 0.65)',
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
-          transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)'
+          transition: 'opacity 0.4s cubic-bezier(0.45,0,0.55,1)'
         }}>
           <div style={{
             background: isNightMode ? '#18181A' : '#FAF8F5',
@@ -599,7 +548,7 @@ export default function App() {
                   borderRadius: '12px',
                   padding: '20px 14px',
                   cursor: 'pointer',
-                  transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                  transition: 'transform 0.3s cubic-bezier(0.45,0,0.55,1), border-color 0.3s cubic-bezier(0.45,0,0.55,1)',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center'
@@ -644,7 +593,7 @@ export default function App() {
                   borderRadius: '12px',
                   padding: '20px 14px',
                   cursor: 'pointer',
-                  transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                  transition: 'transform 0.3s cubic-bezier(0.45,0,0.55,1), border-color 0.3s cubic-bezier(0.45,0,0.55,1)',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center'
@@ -874,27 +823,32 @@ export default function App() {
         document.body
       )}
 
-      {/* High-Performance 3D WebGL Canvas */}
       <Canvas
         id="webgl-canvas"
         shadows
-        dpr={[1, 1.5]}
-        gl={{ preserveDrawingBuffer: true, antialias: true }}
+        frameloop="demand"
+        dpr={(isMobile || isTablet) ? Math.min(window.devicePixelRatio, 1.5) : [1, 2]}
+        gl={{
+          preserveDrawingBuffer: true,
+          antialias: true,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.0
+        }}
         camera={{ fov: 40, near: 0.1, far: 100, position: [7.88, 3.31, -6.80] }}
       >
         <color attach="background" args={[isNightMode ? '#101011' : '#FAF8F5']} />
 
         <ambientLight 
-          intensity={isNightMode ? 0.08 : 0.5} 
+          intensity={isNightMode ? 0.22 : 0.5} 
           color={isNightMode ? '#FAF5EF' : '#FFFFFF'} 
         />
         
         <directionalLight
           position={isNightMode ? [5, 5, 2] : [4, 6, 4]}
-          intensity={isNightMode ? 0.35 : 1.0}
+          intensity={isNightMode ? 0.55 : 1.0}
           color={isNightMode ? '#FFF9F0' : '#FFFFFF'}
           castShadow
-          shadow-mapSize={[1024, 1024]}
+          shadow-mapSize={(isMobile || isTablet) ? [512, 512] : [1024, 1024]}
           shadow-bias={-0.0001}
         />
 
@@ -910,20 +864,21 @@ export default function App() {
           showDimensions={showDimensions}
         />
 
-        <EffectComposer multisampling={8}>
-          <Bloom
-            luminanceThreshold={0.8}
-            luminanceSmoothing={0.9}
-            intensity={isNightMode ? 1.5 : 0}
-            mipmapBlur
-          />
-          <ToneMapping />
-        </EffectComposer>
+        {!(isMobile || isTablet) && (
+          <EffectComposer multisampling={8}>
+            <Bloom
+              luminanceThreshold={0.8}
+              luminanceSmoothing={0.9}
+              intensity={isNightMode ? 1.5 : 0}
+              mipmapBlur
+            />
+            <ToneMapping />
+          </EffectComposer>
+        )}
 
         <ResponsiveCamera />
         <CinematicIntro isLoaded={isLoaded} controlsRef={controlsRef} />
 
-        <DebugLogger controlsRef={controlsRef} onUserInteract={() => setActivePreset(null)} />
 
         <OrbitControls
           ref={controlsRef}

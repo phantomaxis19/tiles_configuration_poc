@@ -1,6 +1,8 @@
-import React, { useLayoutEffect, useRef, useMemo } from 'react';
+import React, { useLayoutEffect, useEffect, useState, useRef, useMemo } from 'react';
+import { useThree } from '@react-three/fiber';
 import { useGLTF, useTexture, Html } from '@react-three/drei';
 import * as THREE from 'three';
+
 
 // ── Live CAD Guideline Dimension Overlay Component ──
 function CADGuidelines({ wallTileConfig, floorTileConfig }) {
@@ -70,111 +72,124 @@ function CADGuidelines({ wallTileConfig, floorTileConfig }) {
     ];
   }, [wallTileStr, floorTileStr]);
 
+  // Memoize all geometry objects to prevent GPU allocation leaks on re-render
+  const geometryData = useMemo(() => {
+    return guidelines.map((g) => {
+      const lineGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(...g.start),
+        new THREE.Vector3(...g.end)
+      ]);
+
+      const mid = [
+        (g.start[0] + g.end[0]) / 2,
+        (g.start[1] + g.end[1]) / 2,
+        (g.start[2] + g.end[2]) / 2
+      ];
+
+      const createTickGeo = (point) => {
+        const s = [...point];
+        const e = [...point];
+        const offset = 0.12;
+        if (g.crossDir === 'x') { s[0] -= offset; e[0] += offset; }
+        else if (g.crossDir === 'z') { s[2] -= offset; e[2] += offset; }
+        else { s[0] -= offset; e[0] += offset; }
+        return new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(...s),
+          new THREE.Vector3(...e)
+        ]);
+      };
+
+      return {
+        lineGeo,
+        startTickGeo: createTickGeo(g.start),
+        endTickGeo: createTickGeo(g.end),
+        mid,
+        color: g.color,
+        label: g.label,
+        subLabel: g.subLabel,
+      };
+    });
+  }, [guidelines]);
+
+  // Dispose old geometries when memoized data changes
+  useEffect(() => {
+    return () => {
+      geometryData.forEach((d) => {
+        d.lineGeo.dispose();
+        d.startTickGeo.dispose();
+        d.endTickGeo.dispose();
+      });
+    };
+  }, [geometryData]);
+
   return (
     <group>
-      {guidelines.map((g, idx) => {
-        // Create points for the main CAD dimension line
-        const lineGeo = new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(...g.start),
-          new THREE.Vector3(...g.end)
-        ]);
+      {geometryData.map((d, idx) => (
+        <group key={idx}>
+          {/* Main dashed guide line */}
+          <line geometry={d.lineGeo}>
+            <lineBasicMaterial color={d.color} depthTest={false} depthWrite={false} />
+          </line>
 
-        // Compute the line midpoint
-        const mid = [
-          (g.start[0] + g.end[0]) / 2,
-          (g.start[1] + g.end[1]) / 2,
-          (g.start[2] + g.end[2]) / 2
-        ];
+          {/* Perpendicular ticks at ends */}
+          <line geometry={d.startTickGeo}>
+            <lineBasicMaterial color={d.color} depthTest={false} depthWrite={false} />
+          </line>
+          <line geometry={d.endTickGeo}>
+            <lineBasicMaterial color={d.color} depthTest={false} depthWrite={false} />
+          </line>
 
-        // Create crossbar ticks (0.24m total length, 0.12m on each side of the point)
-        const createTickGeo = (point) => {
-          const s = [...point];
-          const e = [...point];
-          const offset = 0.12;
-          
-          if (g.crossDir === 'x') {
-            s[0] -= offset;
-            e[0] += offset;
-          } else if (g.crossDir === 'z') {
-            s[2] -= offset;
-            e[2] += offset;
-          } else {
-            s[0] -= offset;
-            e[0] += offset;
-          }
-          return new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(...s),
-            new THREE.Vector3(...e)
-          ]);
-        };
-
-        const startTickGeo = createTickGeo(g.start);
-        const endTickGeo = createTickGeo(g.end);
-
-        return (
-          <group key={idx}>
-            {/* Main dashed guide line */}
-            <line geometry={lineGeo}>
-              <lineBasicMaterial color={g.color} depthTest={false} depthWrite={false} />
-            </line>
-
-            {/* Perpendicular ticks at ends */}
-            <line geometry={startTickGeo}>
-              <lineBasicMaterial color={g.color} depthTest={false} depthWrite={false} />
-            </line>
-            <line geometry={endTickGeo}>
-              <lineBasicMaterial color={g.color} depthTest={false} depthWrite={false} />
-            </line>
-
-            {/* Floating Glassmorphic Spec Tag */}
-            <Html position={mid} center distanceFactor={5.5}>
-              <div style={{
-                fontFamily: '"Outfit", sans-serif',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                background: 'rgba(24, 21, 18, 0.90)',
-                backdropFilter: 'blur(10px)',
-                WebkitBackdropFilter: 'blur(10px)',
-                border: '1px solid rgba(197, 160, 89, 0.38)',
-                borderRadius: '6px',
-                padding: '4px 8px',
-                boxShadow: '0 6px 20px rgba(0, 0, 0, 0.4)',
-                pointerEvents: 'none',
-                userSelect: 'none',
-                textAlign: 'center',
-                whiteSpace: 'nowrap'
+          {/* Floating Glassmorphic Spec Tag */}
+          <Html position={d.mid} center distanceFactor={5.5}>
+            <div style={{
+              fontFamily: '"Outfit", sans-serif',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              background: 'rgba(24, 21, 18, 0.90)',
+              backdropFilter: 'blur(10px)',
+              WebkitBackdropFilter: 'blur(10px)',
+              border: '1px solid rgba(197, 160, 89, 0.38)',
+              borderRadius: '6px',
+              padding: '4px 8px',
+              boxShadow: '0 6px 20px rgba(0, 0, 0, 0.4)',
+              pointerEvents: 'none',
+              userSelect: 'none',
+              textAlign: 'center',
+              whiteSpace: 'nowrap'
+            }}>
+              <span style={{
+                fontSize: '9px',
+                fontWeight: 700,
+                color: '#C5A059',
+                letterSpacing: '0.05em',
+                textTransform: 'uppercase'
               }}>
+                {d.label}
+              </span>
+              {d.subLabel && (
                 <span style={{
-                  fontSize: '9px',
-                  fontWeight: 700,
-                  color: '#C5A059',
-                  letterSpacing: '0.05em',
-                  textTransform: 'uppercase'
+                  fontSize: '7px',
+                  fontWeight: 500,
+                  color: 'rgba(255, 255, 255, 0.55)',
+                  marginTop: '2px',
+                  letterSpacing: '0.02em'
                 }}>
-                  {g.label}
+                  {d.subLabel}
                 </span>
-                {g.subLabel && (
-                  <span style={{
-                    fontSize: '7px',
-                    fontWeight: 500,
-                    color: 'rgba(255, 255, 255, 0.55)',
-                    marginTop: '2px',
-                    letterSpacing: '0.02em'
-                  }}>
-                    {g.subLabel}
-                  </span>
-                )}
-              </div>
-            </Html>
-          </group>
-        );
-      })}
+              )}
+            </div>
+          </Html>
+        </group>
+      ))}
     </group>
   );
 }
 
 export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileConfig, showDimensions }) {
+  // ── 0. Access R3F invalidate for demand-mode frame scheduling ──
+  const { invalidate } = useThree();
+
   // ── 1. Load the Bathroom GLB Mesh ──
   const { scene } = useGLTF('/bathroom.glb');
 
@@ -198,22 +213,42 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
     '/textures/leaf_rough.webp'
   ]);
 
-  // ── 2b. Load ALL tile texture sets upfront ──
+  // ── 2b. Load essential tile texture sets upfront (White and Brown) ──
   const [
     tWhiteDiff, tWhiteNor, tWhiteRough,
-    tBrownDiff, tBrownNor, tBrownRough,
-    tMosaicDiff, tMosaicNor, tMosaicRough
+    tBrownDiff, tBrownNor, tBrownRough
   ] = useTexture([
     '/textures/tile_white_diff.webp',
     '/textures/tile_white_nor.webp',
     '/textures/tile_white_rough.webp',
     '/textures/tile_brown_diff.webp',
     '/textures/tile_brown_nor.webp',
-    '/textures/tile_brown_rough.webp',
-    '/textures/tile_mosaic_diff.webp',
-    '/textures/tile_mosaic_nor.webp',
-    '/textures/tile_mosaic_rough.webp'
+    '/textures/tile_brown_rough.webp'
   ]);
+
+  // State to hold lazy preloaded mosaic textures
+  const [mosaicTextures, setMosaicTextures] = useState(null);
+
+  // ── Preload Mosaic textures asynchronously in background after mount ──
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const loader = new THREE.TextureLoader();
+      Promise.all([
+        new Promise(res => loader.load('/textures/tile_mosaic_diff.webp', res)),
+        new Promise(res => loader.load('/textures/tile_mosaic_nor.webp', res)),
+        new Promise(res => loader.load('/textures/tile_mosaic_rough.webp', res))
+      ]).then(([diff, nor, rough]) => {
+        diff.wrapS = diff.wrapT = THREE.RepeatWrapping;
+        diff.colorSpace = THREE.SRGBColorSpace;
+        nor.wrapS = nor.wrapT = THREE.RepeatWrapping;
+        rough.wrapS = rough.wrapT = THREE.RepeatWrapping;
+        setMosaicTextures({ diff, nor, rough });
+        console.log("✓ Mosaic textures preloaded asynchronously in background.");
+      });
+    }, 1200); // 1.2s delay to give full CPU/network priority to entrance animation & initial load
+
+    return () => clearTimeout(timer);
+  }, []);
 
   // Refs to hold compiled shader uniforms for wall sides and floor tiles reactively
   const wallLeftUniformsRef = useRef(null);
@@ -221,12 +256,12 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
   const wallBackRightUniformsRef = useRef(null);
   const floorUniformsRef = useRef(null);
 
-  // Memoize texture sets for quick lookup
+  // Memoize texture sets for quick lookup, falling back to white tiles if mosaic hasn't loaded yet
   const textureSets = useMemo(() => ({
     white:  { diff: tWhiteDiff,  nor: tWhiteNor,  rough: tWhiteRough },
     brown:  { diff: tBrownDiff,  nor: tBrownNor,  rough: tBrownRough },
-    mosaic: { diff: tMosaicDiff, nor: tMosaicNor, rough: tMosaicRough },
-  }), [tWhiteDiff, tWhiteNor, tWhiteRough, tBrownDiff, tBrownNor, tBrownRough, tMosaicDiff, tMosaicNor, tMosaicRough]);
+    mosaic: mosaicTextures || { diff: tWhiteDiff, nor: tWhiteNor, rough: tWhiteRough },
+  }), [tWhiteDiff, tWhiteNor, tWhiteRough, tBrownDiff, tBrownNor, tBrownRough, mosaicTextures]);
 
   // ── 3. Configure Texture Wrapping & Scales ──
   useLayoutEffect(() => {
@@ -254,14 +289,14 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
     });
 
-    // Configure ALL tile textures for repeating
-    Object.values(textureSets).forEach((set) => {
-      [set.diff, set.nor, set.rough].forEach((tex) => {
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      });
-      set.diff.colorSpace = THREE.SRGBColorSpace;
+    // Configure essential tile textures for repeating
+    [tWhiteDiff, tWhiteNor, tWhiteRough, tBrownDiff, tBrownNor, tBrownRough].forEach((tex) => {
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      if (tex === tWhiteDiff || tex === tBrownDiff) {
+        tex.colorSpace = THREE.SRGBColorSpace;
+      }
     });
-  }, [wallDiff, wallNor, wallRough, porcDiff, porcNor, porcRough, potDiff, potNor, leafDiff, leafNor, leafRough, textureSets]);
+  }, [wallDiff, wallNor, wallRough, porcDiff, porcNor, porcRough, potDiff, potNor, leafDiff, leafNor, leafRough, tWhiteDiff, tWhiteNor, tWhiteRough, tBrownDiff, tBrownNor, tBrownRough]);
 
   // ── 3b. Reactively update tile shader uniforms when configs change ──
   useLayoutEffect(() => {
@@ -273,7 +308,8 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       u.uGroutColor.value.set(wallTileConfig.groutColor[0], wallTileConfig.groutColor[1], wallTileConfig.groutColor[2]);
       u.uTileOffset.value = wallTileConfig.layout === 'brick' ? 0.5 : 0.0;
     });
-  }, [wallTileConfig.tileWidth, wallTileConfig.tileHeight, wallTileConfig.groutWidth, wallTileConfig.groutColor, wallTileConfig.layout]);
+    invalidate();
+  }, [wallTileConfig.tileWidth, wallTileConfig.tileHeight, wallTileConfig.groutWidth, wallTileConfig.groutColor, wallTileConfig.layout, invalidate]);
 
   useLayoutEffect(() => {
     if (!floorUniformsRef.current) return;
@@ -282,13 +318,19 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
     u.uGroutWidth.value = floorTileConfig.groutWidth;
     u.uGroutColor.value.set(floorTileConfig.groutColor[0], floorTileConfig.groutColor[1], floorTileConfig.groutColor[2]);
     u.uTileOffset.value = floorTileConfig.layout === 'brick' ? 0.5 : 0.0;
-  }, [floorTileConfig.tileWidth, floorTileConfig.tileHeight, floorTileConfig.groutWidth, floorTileConfig.groutColor, floorTileConfig.layout]);
+    invalidate();
+  }, [floorTileConfig.tileWidth, floorTileConfig.tileHeight, floorTileConfig.groutWidth, floorTileConfig.groutColor, floorTileConfig.layout, invalidate]);
 
-  // ── 4. Apply Materials on Mesh Traverse ──
+  // ── 3c. Keep mutable refs to configuration states to avoid stale closures in Three.js callbacks ──
+  const wallTileConfigRef = useRef(wallTileConfig);
+  const floorTileConfigRef = useRef(floorTileConfig);
   useLayoutEffect(() => {
-    // Scale envMapIntensity dynamically based on isNightMode
-    const envScale = isNightMode ? 0.1 : 1.0;
-    
+    wallTileConfigRef.current = wallTileConfig;
+    floorTileConfigRef.current = floorTileConfig;
+  }, [wallTileConfig, floorTileConfig]);
+
+  // ── 4. Memoize all materials EXACTLY ONCE to prevent shader recompilations ──
+  const materials = useMemo(() => {
     // Plaster Wall Material
     const plasterMaterial = new THREE.MeshPhysicalMaterial({
       map: wallDiff,
@@ -297,7 +339,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       roughness: 0.9,
       metalness: 0.0,
       normalScale: new THREE.Vector2(0.5, 0.5),
-      envMapIntensity: 0.2 * envScale
+      envMapIntensity: 0.2
     });
 
     // Travertine Vase/Pot Material
@@ -307,7 +349,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       roughness: 0.85,
       metalness: 0.0,
       normalScale: new THREE.Vector2(0.8, 0.8),
-      envMapIntensity: 0.3 * envScale
+      envMapIntensity: 0.3
     });
 
     const porcelainMaterial = new THREE.MeshPhysicalMaterial({
@@ -316,7 +358,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       metalness: 0.0,
       clearcoat: 0.3,
       clearcoatRoughness: 0.1,
-      envMapIntensity: 0.35 * envScale,
+      envMapIntensity: 0.35,
     });
 
     porcelainMaterial.customProgramCacheKey = () => 'procedural_marble';
@@ -406,7 +448,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       roughness: 0.25,
       clearcoat: 1.0,
       clearcoatRoughness: 0.05,
-      envMapIntensity: 0.8 * envScale
+      envMapIntensity: 0.8
     });
 
     // Premium Realistic Tint Glass
@@ -419,7 +461,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       metalness: 0.1,
       clearcoat: 1.0,
       clearcoatRoughness: 0.01,
-      envMapIntensity: 1.2 * envScale
+      envMapIntensity: 1.2
     });
 
     // Perfect Mirror Material
@@ -427,7 +469,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       color: new THREE.Color('#FFFFFF'),
       metalness: 1.0,
       roughness: 0.0,
-      envMapIntensity: 1.0 * envScale
+      envMapIntensity: 1.0
     });
 
     // Foliage Leaf Material
@@ -440,12 +482,29 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       transmission: 0.35,
       thickness: 0.08,
       side: THREE.DoubleSide,
-      envMapIntensity: 0.25 * envScale
+      envMapIntensity: 0.25
     });
 
-    // ── Helper to build shader-injected tile materials ──
-    const createTileMaterial = (config, uniformsRef, namePrefix, textureKey) => {
-      const activeSet = textureSets[textureKey] || textureSets.white;
+    // Warm Emissive LED Architectural Strip Material
+    const luminousStripMaterial = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#EAE6DF'),
+      roughness: 0.2,
+      metalness: 0.0,
+      emissive: new THREE.Color('#FFB877'),
+      emissiveIntensity: 0.0,
+      toneMapped: false
+    });
+
+    // Vanity Base Material
+    const woodMaterial = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#E3DCCF'),
+      roughness: 0.65,
+      metalness: 0.0
+    });
+
+    // Helper to build shader-injected tile materials
+    const createTileMaterial = (namePrefix) => {
+      const activeSet = textureSets.white;
 
       const mat = new THREE.MeshPhysicalMaterial({
         map: activeSet.diff,
@@ -456,21 +515,51 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
         clearcoat: 1.0,
         clearcoatRoughness: 0.03,
         normalScale: new THREE.Vector2(0.6, 0.6),
-        envMapIntensity: 0.8 * envScale
+        envMapIntensity: 0.8
       });
 
       const tileUniforms = {
-        uTileSize:   { value: new THREE.Vector2(config.tileWidth, config.tileHeight) },
-        uGroutWidth: { value: config.groutWidth },
-        uGroutColor: { value: new THREE.Vector3(config.groutColor[0], config.groutColor[1], config.groutColor[2]) },
-        uTileOffset: { value: config.layout === 'brick' ? 0.5 : 0.0 },
+        uTileSize:   { value: new THREE.Vector2(0.6, 1.2) },
+        uGroutWidth: { value: 0.003 },
+        uGroutColor: { value: new THREE.Vector3(0.29, 0.29, 0.29) },
+        uTileOffset: { value: 0.0 },
       };
 
-      mat.customProgramCacheKey = () => `tile_grid_${namePrefix}_${textureKey}`;
+      // Exclude textureKey from cache key to completely prevent shader compiles during texture swaps
+      mat.customProgramCacheKey = () => `tile_grid_${namePrefix}`;
 
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, tileUniforms);
-        uniformsRef.current = shader.uniforms;
+
+        if (namePrefix === 'wall_left') {
+          wallLeftUniformsRef.current = shader.uniforms;
+          const conf = wallTileConfigRef.current;
+          shader.uniforms.uTileSize.value.set(conf.tileWidth, conf.tileHeight);
+          shader.uniforms.uGroutWidth.value = conf.groutWidth;
+          shader.uniforms.uGroutColor.value.set(conf.groutColor[0], conf.groutColor[1], conf.groutColor[2]);
+          shader.uniforms.uTileOffset.value = conf.layout === 'brick' ? 0.5 : 0.0;
+        } else if (namePrefix === 'wall_backleft') {
+          wallBackLeftUniformsRef.current = shader.uniforms;
+          const conf = wallTileConfigRef.current;
+          shader.uniforms.uTileSize.value.set(conf.tileWidth, conf.tileHeight);
+          shader.uniforms.uGroutWidth.value = conf.groutWidth;
+          shader.uniforms.uGroutColor.value.set(conf.groutColor[0], conf.groutColor[1], conf.groutColor[2]);
+          shader.uniforms.uTileOffset.value = conf.layout === 'brick' ? 0.5 : 0.0;
+        } else if (namePrefix === 'wall_backright') {
+          wallBackRightUniformsRef.current = shader.uniforms;
+          const conf = wallTileConfigRef.current;
+          shader.uniforms.uTileSize.value.set(conf.tileWidth, conf.tileHeight);
+          shader.uniforms.uGroutWidth.value = conf.groutWidth;
+          shader.uniforms.uGroutColor.value.set(conf.groutColor[0], conf.groutColor[1], conf.groutColor[2]);
+          shader.uniforms.uTileOffset.value = conf.layout === 'brick' ? 0.5 : 0.0;
+        } else if (namePrefix === 'floor') {
+          floorUniformsRef.current = shader.uniforms;
+          const conf = floorTileConfigRef.current;
+          shader.uniforms.uTileSize.value.set(conf.tileWidth, conf.tileHeight);
+          shader.uniforms.uGroutWidth.value = conf.groutWidth;
+          shader.uniforms.uGroutColor.value.set(conf.groutColor[0], conf.groutColor[1], conf.groutColor[2]);
+          shader.uniforms.uTileOffset.value = conf.layout === 'brick' ? 0.5 : 0.0;
+        }
 
         shader.vertexShader = shader.vertexShader.replace(
           '#include <common>',
@@ -528,13 +617,27 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
           }
 
           vec2 f = fract(tileCoord);
-          vec2 groutHalf = (uGroutWidth * 0.5) / uTileSize;
           vec2 fw = fwidth(tileCoord);
+          
+          // Clamp minimum screen-space thickness to 0.75 pixels (minGroutHalf = fw * 0.375)
+          vec2 minGroutHalf = fw * 0.375;
+          vec2 groutHalf = max((uGroutWidth * 0.5) / uTileSize, minGroutHalf);
 
-          float gx = 1.0 - smoothstep(groutHalf.x - fw.x, groutHalf.x + fw.x, f.x)
-                         + smoothstep(1.0 - groutHalf.x - fw.x, 1.0 - groutHalf.x + fw.x, f.x);
-          float gy = 1.0 - smoothstep(groutHalf.y - fw.y, groutHalf.y + fw.y, f.y)
-                         + smoothstep(1.0 - groutHalf.y - fw.y, 1.0 - groutHalf.y + fw.y, f.y);
+          float gx = 1.0 - smoothstep(groutHalf.x - fw.x * 0.5, groutHalf.x + fw.x * 0.5, f.x)
+                         + smoothstep(1.0 - groutHalf.x - fw.x * 0.5, 1.0 - groutHalf.x + fw.x * 0.5, f.x);
+          float gy = 1.0 - smoothstep(groutHalf.y - fw.y * 0.5, groutHalf.y + fw.y * 0.5, f.y)
+                         + smoothstep(1.0 - groutHalf.y - fw.y * 0.5, 1.0 - groutHalf.y + fw.y * 0.5, f.y);
+          
+          // Fade density if smaller than 0.75 pixels on screen to maintain physical balance
+          float rawGroutHalfX = (uGroutWidth * 0.5) / uTileSize.x;
+          float rawGroutHalfY = (uGroutWidth * 0.5) / uTileSize.y;
+          
+          if (rawGroutHalfX < minGroutHalf.x) {
+            gx *= (rawGroutHalfX / minGroutHalf.x);
+          }
+          if (rawGroutHalfY < minGroutHalf.y) {
+            gy *= (rawGroutHalfY / minGroutHalf.y);
+          }
 
           groutMask = clamp(gx + gy, 0.0, 1.0);
           diffuseColor.rgb = mix(diffuseColor.rgb, uGroutColor, groutMask);
@@ -553,23 +656,64 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       return mat;
     };
 
-    // Instantiate separate floor and independent wall side materials
-    const leftWallTileMaterial = createTileMaterial(wallTileConfig, wallLeftUniformsRef, 'wall_left', wallTileConfig.textureLeft);
-    const backLeftWallTileMaterial = createTileMaterial(wallTileConfig, wallBackLeftUniformsRef, 'wall_backleft', wallTileConfig.textureBackLeft);
-    const backRightWallTileMaterial = createTileMaterial(wallTileConfig, wallBackRightUniformsRef, 'wall_backright', wallTileConfig.textureBackRight);
-    
-    const floorTileMaterial = createTileMaterial(floorTileConfig, floorUniformsRef, 'floor', floorTileConfig.textureSet);
+    const leftWallTileMaterial = createTileMaterial('wall_left');
+    const backLeftWallTileMaterial = createTileMaterial('wall_backleft');
+    const backRightWallTileMaterial = createTileMaterial('wall_backright');
+    const floorTileMaterial = createTileMaterial('floor');
 
-    // Warm Emissive LED Architectural Strip Material
-    const luminousStripMaterial = new THREE.MeshPhysicalMaterial({
-      color: isNightMode ? new THREE.Color('#FFD2A0') : new THREE.Color('#EAE6DF'),
-      roughness: 0.2,
-      metalness: 0.0,
-      emissive: new THREE.Color('#FFB877'), // Highly premium, elegant 2400K architectural candlelight warm-gold
-      emissiveIntensity: isNightMode ? 3.2 : 0.0, // Subdued, refined glow that accents detail without blowing out
-      toneMapped: false
-    });
+    return {
+      plasterMaterial,
+      travertineMaterial,
+      porcelainMaterial,
+      goldMaterial,
+      luxuryGlassMaterial,
+      mirrorMaterial,
+      leafMaterial,
+      luminousStripMaterial,
+      woodMaterial,
+      leftWallTileMaterial,
+      backLeftWallTileMaterial,
+      backRightWallTileMaterial,
+      floorTileMaterial
+    };
+  }, [
+    wallDiff, wallNor, wallRough, 
+    potDiff, potNor, 
+    porcDiff, porcNor, porcRough, 
+    leafDiff, leafNor, leafRough, 
+    tWhiteDiff, tWhiteNor, tWhiteRough
+  ]);
 
+  const {
+    plasterMaterial,
+    travertineMaterial,
+    porcelainMaterial,
+    goldMaterial,
+    luxuryGlassMaterial,
+    mirrorMaterial,
+    leafMaterial,
+    luminousStripMaterial,
+    woodMaterial,
+    leftWallTileMaterial,
+    backLeftWallTileMaterial,
+    backRightWallTileMaterial,
+    floorTileMaterial
+  } = materials;
+
+  // WebGL GPU Resource Garbage Collection to reclaim GPU memory on unmount
+  useEffect(() => {
+    return () => {
+      Object.values(materials).forEach((mat) => {
+        if (mat && typeof mat.dispose === 'function') {
+          mat.dispose();
+        }
+      });
+      console.log("♻ WebGL materials successfully garbage collected.");
+    };
+  }, [materials]);
+
+  // ── 4a. Assign persistent materials exactly ONCE on component mount ──
+  useLayoutEffect(() => {
     scene.traverse((child) => {
       if (!child.isMesh) return;
 
@@ -580,7 +724,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       const parentName = (child.parent?.name || '').toLowerCase();
       const has = (term) => name.includes(term) || parentName.includes(term);
 
-      // ── 0. Separate Floor vs Wall Tiles (Configured Independently) ──
+      // Floor vs Wall Tiles
       if (has('floor_tile')) {
         child.material = floorTileMaterial;
         return;
@@ -597,19 +741,18 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
         child.material = leftWallTileMaterial;
         return;
       }
-      // Fallback matching for generalized tiles
       if (has('tile') || has('wall_tile')) {
         child.material = leftWallTileMaterial;
         return;
       }
 
-      // ── A. Flush Buttons & Plates / Metal Controls -> Gold ──
+      // Metal Controls -> Gold
       if (has('button') || has('control') || has('plate') || has('flush_button')) {
         child.material = goldMaterial;
         return;
       }
 
-      // ── B. Faucets, Showers, Valves, Glass Tracks, Riser Rails & Window Frames -> Gold ──
+      // Faucets, Showers, Valves, Glass Tracks, Riser Rails & Window Frames -> Gold
       if (
         has('tap')       || has('shower')    || has('hose')   ||
         has('faucet')    || has('rail')      || has('handle') ||
@@ -620,7 +763,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
         return;
       }
 
-      // ── C. Bathtub, Toilet Body & Seat, Wash Basin -> Procedural White Marble / Porcelain ──
+      // Bathtub, Toilet Body & Seat, Wash Basin -> porcelain / porcelain
       if (
         name === 'body'   || name === 'washbasin' || name === 'seat' ||
         name === 'tub org' || name === 'tub_org'  ||
@@ -631,37 +774,37 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
         return;
       }
 
-      // ── D. Glass Enclosures & Windows -> Realistic Architectural Tint Glass ──
+      // Glass Enclosures & Windows -> Glass
       if (has('glass') || has('panel')) {
         child.material = luxuryGlassMaterial;
         return;
       }
 
-      // ── E. Mirrors ──
+      // Mirrors
       if (has('mirror')) {
         child.material = mirrorMaterial;
         return;
       }
 
-      // ── F. Plant Pot / Vase -> Travertine ──
+      // Plant Pot / Vase -> Travertine
       if (has('pot') || has('vase') || has('clay')) {
         child.material = travertineMaterial;
         return;
       }
 
-      // ── G. Foliage (Plant Leaves) ──
+      // Foliage (Plant Leaves)
       if (has('leaf') || has('plant') || has('monstera')) {
         child.material = leafMaterial;
         return;
       }
 
-      // ── H. Luminous LED Architectural Backlight Strips ──
+      // Luminous LED Backlight Strips
       if (has('luminous') || has('strip')) {
         child.material = luminousStripMaterial;
         return;
       }
 
-      // ── I. Left Wall, Right Wall, Back Wall, Floor Base -> Plaster Wall Texture ──
+      // Left Wall, Right Wall, Back Wall, Floor Base -> Plaster Wall Texture
       if (
         !has('tile') &&
         (has('left_wall') || has('right_wall') || has('back_wall') ||
@@ -671,20 +814,105 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
         return;
       }
 
-      // ── J. Vanity Base / Wood Details ──
+      // Vanity Wood Details
       if (has('vanity') || has('cabinet') || has('wood')) {
-        child.material = new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color('#E3DCCF'),
-          roughness: 0.65,
-          metalness: 0.0
-        });
+        child.material = woodMaterial;
         return;
       }
 
       // Default fallback
       child.material = plasterMaterial;
     });
-  }, [scene, wallDiff, wallNor, wallRough, potDiff, potNor, porcDiff, porcNor, porcRough, leafDiff, leafNor, leafRough, isNightMode, textureSets, wallTileConfig.textureLeft, wallTileConfig.textureBackLeft, wallTileConfig.textureBackRight, floorTileConfig.textureSet]);
+  }, [
+    scene,
+    leftWallTileMaterial,
+    backLeftWallTileMaterial,
+    backRightWallTileMaterial,
+    floorTileMaterial,
+    goldMaterial,
+    porcelainMaterial,
+    luxuryGlassMaterial,
+    mirrorMaterial,
+    travertineMaterial,
+    leafMaterial,
+    luminousStripMaterial,
+    woodMaterial,
+    plasterMaterial
+  ]);
+
+  // ── 4b. Swapping textures in-place on existing material instances (O(1) texture swapping) ──
+  useLayoutEffect(() => {
+    const leftSet = textureSets[wallTileConfig.textureLeft] || textureSets.white;
+    leftWallTileMaterial.map = leftSet.diff;
+    leftWallTileMaterial.normalMap = leftSet.nor;
+    leftWallTileMaterial.roughnessMap = leftSet.rough;
+    leftWallTileMaterial.needsUpdate = true;
+    invalidate();
+  }, [wallTileConfig.textureLeft, leftWallTileMaterial, textureSets, invalidate]);
+
+  useLayoutEffect(() => {
+    const backLeftSet = textureSets[wallTileConfig.textureBackLeft] || textureSets.white;
+    backLeftWallTileMaterial.map = backLeftSet.diff;
+    backLeftWallTileMaterial.normalMap = backLeftSet.nor;
+    backLeftWallTileMaterial.roughnessMap = backLeftSet.rough;
+    backLeftWallTileMaterial.needsUpdate = true;
+    invalidate();
+  }, [wallTileConfig.textureBackLeft, backLeftWallTileMaterial, textureSets, invalidate]);
+
+  useLayoutEffect(() => {
+    const backRightSet = textureSets[wallTileConfig.textureBackRight] || textureSets.white;
+    backRightWallTileMaterial.map = backRightSet.diff;
+    backRightWallTileMaterial.normalMap = backRightSet.nor;
+    backRightWallTileMaterial.roughnessMap = backRightSet.rough;
+    backRightWallTileMaterial.needsUpdate = true;
+    invalidate();
+  }, [wallTileConfig.textureBackRight, backRightWallTileMaterial, textureSets, invalidate]);
+
+  useLayoutEffect(() => {
+    const floorSet = textureSets[floorTileConfig.textureSet] || textureSets.white;
+    floorTileMaterial.map = floorSet.diff;
+    floorTileMaterial.normalMap = floorSet.nor;
+    floorTileMaterial.roughnessMap = floorSet.rough;
+    floorTileMaterial.needsUpdate = true;
+    invalidate();
+  }, [floorTileConfig.textureSet, floorTileMaterial, textureSets, invalidate]);
+
+  // ── 4c. Reactive Day/Night parameters update in-place without rebuilding shaders ──
+  useLayoutEffect(() => {
+    const envScale = isNightMode ? 0.45 : 1.0;
+
+    plasterMaterial.envMapIntensity = 0.2 * envScale;
+    travertineMaterial.envMapIntensity = 0.3 * envScale;
+    porcelainMaterial.envMapIntensity = 0.35 * envScale;
+    goldMaterial.envMapIntensity = 0.8 * envScale;
+    luxuryGlassMaterial.envMapIntensity = 1.2 * envScale;
+    mirrorMaterial.envMapIntensity = 1.0 * envScale;
+    leafMaterial.envMapIntensity = 0.25 * envScale;
+
+    leftWallTileMaterial.envMapIntensity = 0.8 * envScale;
+    backLeftWallTileMaterial.envMapIntensity = 0.8 * envScale;
+    backRightWallTileMaterial.envMapIntensity = 0.8 * envScale;
+    floorTileMaterial.envMapIntensity = 0.8 * envScale;
+
+    luminousStripMaterial.color.set(isNightMode ? '#FFD2A0' : '#EAE6DF');
+    luminousStripMaterial.emissiveIntensity = isNightMode ? 3.2 : 0.0;
+    luminousStripMaterial.needsUpdate = true;
+    invalidate();
+  }, [
+    isNightMode, invalidate,
+    plasterMaterial,
+    travertineMaterial,
+    porcelainMaterial,
+    goldMaterial,
+    luxuryGlassMaterial,
+    mirrorMaterial,
+    leafMaterial,
+    leftWallTileMaterial,
+    backLeftWallTileMaterial,
+    backRightWallTileMaterial,
+    floorTileMaterial,
+    luminousStripMaterial
+  ]);
 
   return (
     <group rotation={[0, Math.PI / 2, 0]}>

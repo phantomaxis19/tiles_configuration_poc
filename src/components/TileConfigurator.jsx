@@ -36,7 +36,7 @@ const WALL_TARGETS = [
 ];
 
 // ── Shared style constants ──
-const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
+const EASE = 'cubic-bezier(0.45, 0, 0.55, 1)';
 const GOLD = '#C5A059';
 
 function rgbToHex(r, g, b) {
@@ -128,7 +128,7 @@ export default function TileConfigurator({
       letterSpacing: '0.18em',
       textTransform: 'uppercase',
       color: textMuted,
-      marginBottom: isTinyMobile ? '4px' : '8px',
+      marginBottom: isMobile ? '3px' : '8px',
     }}>
       {children}
     </div>
@@ -137,9 +137,9 @@ export default function TileConfigurator({
   return (
     <div style={{
       position: 'absolute',
-      left: isMobile ? (isTinyMobile ? '8px' : '12px') : (isTablet ? '20px' : '24px'),
-      right: isMobile ? (isTinyMobile ? '8px' : '12px') : 'auto',
-      bottom: isMobile ? (isTinyMobile ? '8px' : '12px') : 'auto',
+      left: isMobile ? '12px' : (isTablet ? '20px' : '24px'),
+      right: isMobile ? '12px' : 'auto',
+      bottom: isMobile ? 'calc(16px + env(safe-area-inset-bottom))' : 'auto',
       top: isMobile ? 'auto' : '50%',
       transform: isMobile ? 'none' : 'translateY(-50%)',
       zIndex: 10,
@@ -149,10 +149,10 @@ export default function TileConfigurator({
       WebkitBackdropFilter: 'blur(28px) saturate(1.8)',
       border: `1px solid ${panelBorder}`,
       borderRadius: isMobile ? '14px' : '16px',
-      padding: isMobile ? (isTinyMobile ? '8px 10px' : '12px 14px') : (isTablet ? '16px 14px' : '20px 18px'),
+      padding: isMobile ? '10px 12px' : (isTablet ? '16px 14px' : '20px 18px'),
       display: 'flex',
       flexDirection: 'column',
-      gap: isMobile ? (isTinyMobile ? '8px' : '10px') : (isTablet ? '12px' : '18px'),
+      gap: isMobile ? '8px' : (isTablet ? '12px' : '18px'),
       boxShadow: panelShadow,
       transition: `all 0.5s ${EASE}`,
       userSelect: 'none',
@@ -307,21 +307,15 @@ export default function TileConfigurator({
       {/* ── Option Rendering: Adaptive Scroll track (Mobile) vs Vertical Stack (Desktop) ── */}
       {isMobile ? (
         <div style={{
-          display: 'flex',
-          overflowX: 'auto',
-          gap: '14px',
-          paddingBottom: '4px',
-          scrollSnapType: 'x mandatory',
-          WebkitOverflowScrolling: 'touch',
+          display: 'grid',
+          gridTemplateColumns: '1.1fr 1fr',
+          columnGap: '12px',
+          rowGap: '10px',
+          alignItems: 'end',
+          marginTop: '2px',
         }}>
-          {/* Hide scrollbars inline */}
-          <style dangerouslySetInnerHTML={{__html: `
-            .no-scrollbar::-webkit-scrollbar { display: none; }
-            .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-          `}} />
-
           {/* Size Option Card (Custom Upwards Dropdown Selector) */}
-          <div className="no-scrollbar" style={{ flexShrink: 0, width: isTinyMobile ? '115px' : '135px', scrollSnapAlign: 'start', position: 'relative' }}>
+          <div style={{ position: 'relative' }}>
             <SectionLabel>Size</SectionLabel>
             <div ref={dropdownRef} style={{ position: 'relative' }}>
               <button
@@ -402,67 +396,8 @@ export default function TileConfigurator({
             </div>
           </div>
 
-          {/* Grout Width Option Card */}
-          <div className="no-scrollbar" style={{ flexShrink: 0, width: isTinyMobile ? '105px' : '115px', scrollSnapAlign: 'start' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: isTinyMobile ? '4px' : '8px' }}>
-              <SectionLabel>Grout</SectionLabel>
-              <span style={{ fontFamily: '"Outfit", sans-serif', fontSize: '9px', fontWeight: 600, color: GOLD }}>
-                {Math.round(tileConfig.groutWidth * 1000)}mm
-              </span>
-            </div>
-            <input
-              type="range"
-              min={1}
-              max={6}
-              step={0.5}
-              value={tileConfig.groutWidth * 1000}
-              onChange={(e) => update({ groutWidth: parseFloat(e.target.value) / 1000 })}
-              style={{
-                width: '100%',
-                height: '4px',
-                appearance: 'none',
-                WebkitAppearance: 'none',
-                background: `linear-gradient(to right, ${GOLD} ${((tileConfig.groutWidth * 1000 - 1) / 5) * 100}%, ${dividerColor} ${((tileConfig.groutWidth * 1000 - 1) / 5) * 100}%)`,
-                borderRadius: '2px',
-                outline: 'none',
-                cursor: 'pointer',
-                marginTop: isTinyMobile ? '6px' : '10px',
-              }}
-            />
-          </div>
-
-          {/* Grout Color Option Card */}
-          <div className="no-scrollbar" style={{ flexShrink: 0, width: isTinyMobile ? '100px' : '110px', scrollSnapAlign: 'start' }}>
-            <SectionLabel>Grout Color</SectionLabel>
-            <div style={{ display: 'flex', gap: isTinyMobile ? '4px' : '6px', marginTop: '6px' }}>
-              {GROUT_COLORS.map((gc) => {
-                const active = arraysEqual(tileConfig.groutColor, gc.rgb);
-                return (
-                  <button
-                    key={gc.label}
-                    title={gc.label}
-                    onClick={() => update({ groutColor: gc.rgb })}
-                    style={{
-                      width: isTinyMobile ? '16px' : '20px',
-                      height: isTinyMobile ? '16px' : '20px',
-                      borderRadius: '50%',
-                      background: rgbToHex(gc.rgb[0], gc.rgb[1], gc.rgb[2]),
-                      border: active ? `2px solid ${GOLD}` : `1px solid ${btnInactiveBorder}`,
-                      boxShadow: active ? `0 0 0 1px ${dark ? 'rgba(18,18,20,0.9)' : '#FAF8F5'}, 0 0 0 3px ${GOLD}` : 'none',
-                      cursor: 'pointer',
-                      transition: `all 0.25s ${EASE}`,
-                      outline: 'none',
-                      padding: 0,
-                      flexShrink: 0,
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </div>
-
           {/* Layout Option Card */}
-          <div className="no-scrollbar" style={{ flexShrink: 0, width: isTinyMobile ? '105px' : '115px', scrollSnapAlign: 'start' }}>
+          <div>
             <SectionLabel>Layout</SectionLabel>
             <div style={{
               display: 'flex',
@@ -502,10 +437,70 @@ export default function TileConfigurator({
             </div>
           </div>
 
+          {/* Grout Width Option Card */}
+          <div>
+            <div style={{ display: 'flex', justifySelf: 'stretch', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
+              <SectionLabel>Grout</SectionLabel>
+              <span style={{ fontFamily: '"Outfit", sans-serif', fontSize: '9px', fontWeight: 600, color: GOLD }}>
+                {Math.round(tileConfig.groutWidth * 1000)}mm
+              </span>
+            </div>
+            <div style={{ height: '22px', display: 'flex', alignItems: 'center' }}>
+              <input
+                type="range"
+                min={1}
+                max={6}
+                step={0.5}
+                value={tileConfig.groutWidth * 1000}
+                onChange={(e) => update({ groutWidth: parseFloat(e.target.value) / 1000 })}
+                style={{
+                  width: '100%',
+                  height: '4px',
+                  appearance: 'none',
+                  WebkitAppearance: 'none',
+                  background: `linear-gradient(to right, ${GOLD} ${((tileConfig.groutWidth * 1000 - 1) / 5) * 100}%, ${dividerColor} ${((tileConfig.groutWidth * 1000 - 1) / 5) * 100}%)`,
+                  borderRadius: '2px',
+                  outline: 'none',
+                  cursor: 'pointer',
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Grout Color Option Card */}
+          <div>
+            <SectionLabel>Grout Color</SectionLabel>
+            <div style={{ display: 'flex', gap: '6px', height: '22px', alignItems: 'center' }}>
+              {GROUT_COLORS.map((gc) => {
+                const active = arraysEqual(tileConfig.groutColor, gc.rgb);
+                return (
+                  <button
+                    key={gc.label}
+                    title={gc.label}
+                    onClick={() => update({ groutColor: gc.rgb })}
+                    style={{
+                      width: '18px',
+                      height: '18px',
+                      borderRadius: '50%',
+                      background: rgbToHex(gc.rgb[0], gc.rgb[1], gc.rgb[2]),
+                      border: active ? `2px solid ${GOLD}` : `1px solid ${btnInactiveBorder}`,
+                      boxShadow: active ? `0 0 0 1px ${dark ? 'rgba(18,18,20,0.9)' : '#FAF8F5'}, 0 0 0 2px ${GOLD}` : 'none',
+                      cursor: 'pointer',
+                      transition: `all 0.25s ${EASE}`,
+                      outline: 'none',
+                      padding: 0,
+                      flexShrink: 0,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
           {/* Material Option Card */}
-          <div className="no-scrollbar" style={{ flexShrink: 0, width: isTinyMobile ? '125px' : '145px', scrollSnapAlign: 'start' }}>
+          <div>
             <SectionLabel>Material</SectionLabel>
-            <div style={{ display: 'flex', gap: isTinyMobile ? '4px' : '6px' }}>
+            <div style={{ display: 'flex', gap: '6px', height: '30px', alignItems: 'center' }}>
               {MATERIALS.map((m) => {
                 let active = false;
                 if (activeTab === 'floor') {
@@ -566,33 +561,56 @@ export default function TileConfigurator({
                       display: 'flex',
                       flexDirection: 'column',
                       alignItems: 'center',
-                      gap: '4px',
+                      gap: '2px',
                       cursor: 'pointer',
                     }}
                   >
                     <div style={{
-                      width: isTinyMobile ? '28px' : '32px',
-                      height: isTinyMobile ? '28px' : '32px',
-                      borderRadius: isTinyMobile ? '6px' : '8px',
+                      width: '20px',
+                      height: '20px',
+                      borderRadius: '4px',
                       background: m.color,
-                      border: active ? `2px solid ${GOLD}` : `1px solid ${btnInactiveBorder}`,
-                      boxShadow: active ? `0 0 0 1px ${dark ? 'rgba(18,18,20,0.9)' : '#FAF8F5'}, 0 0 0 3px ${GOLD}` : 'none',
+                      border: active ? `1.5px solid ${GOLD}` : `1px solid ${btnInactiveBorder}`,
+                      boxShadow: active ? `0 0 0 1px ${dark ? 'rgba(18,18,20,0.9)' : '#FAF8F5'}, 0 0 0 2px ${GOLD}` : 'none',
                       transition: `all 0.3s ${EASE}`,
                     }} />
-                    <span style={{
-                      fontFamily: '"Outfit", sans-serif',
-                      fontSize: '7.5px',
-                      fontWeight: 500,
-                      letterSpacing: '0.02em',
-                      textTransform: 'uppercase',
-                      color: active ? GOLD : textMuted,
-                    }}>
-                      {m.label}
-                    </span>
                   </div>
                 );
               })}
             </div>
+          </div>
+
+          {/* Export Design Swapped to take place in Column 2 */}
+          <div style={{ justifySelf: 'stretch' }}>
+            <button
+              onClick={onExportClick}
+              style={{
+                width: '100%',
+                fontFamily: '"Outfit", sans-serif',
+                fontSize: '9px',
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                color: dark ? '#101011' : '#FAF8F5',
+                background: GOLD,
+                border: 'none',
+                borderRadius: '6px',
+                padding: '6px 8px',
+                cursor: 'pointer',
+                boxShadow: dark ? 'none' : '0 3px 8px rgba(197, 160, 89, 0.15)',
+                transition: `all 0.3s ${EASE}`,
+                outline: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '4px'
+              }}
+            >
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+              </svg>
+              Export
+            </button>
           </div>
         </div>
       ) : (

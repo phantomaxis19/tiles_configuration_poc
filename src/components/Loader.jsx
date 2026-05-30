@@ -85,7 +85,7 @@ export default function Loader({ onComplete }) {
         <div className="loader-track">
           <div 
             className="loader-bar" 
-            style={{ width: `${smoothProgress}%` }}
+            style={{ transform: `scaleX(${smoothProgress / 100})` }}
           />
         </div>
         
