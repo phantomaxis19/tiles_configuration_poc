@@ -352,6 +352,15 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       envMapIntensity: 0.3
     });
 
+    // Matte dark soil material for the plant pot interior to prevent coplanar Z-fighting
+    const soilMaterial = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#3A322C'), // Saturated dark soil/earth brown
+      roughness: 0.95,
+      metalness: 0.0,
+      clearcoat: 0.0,
+      envMapIntensity: 0.1
+    });
+
     const porcelainMaterial = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#FFFFFF'),
       roughness: 0.18,
@@ -664,6 +673,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
     return {
       plasterMaterial,
       travertineMaterial,
+      soilMaterial,
       porcelainMaterial,
       goldMaterial,
       luxuryGlassMaterial,
@@ -687,6 +697,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
   const {
     plasterMaterial,
     travertineMaterial,
+    soilMaterial,
     porcelainMaterial,
     goldMaterial,
     luxuryGlassMaterial,
@@ -712,9 +723,13 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
     };
   }, [materials]);
 
-  // ── 4a. Assign persistent materials exactly ONCE on component mount ──
   useLayoutEffect(() => {
     scene.traverse((child) => {
+      // Shifting the entire group upwards by 2mm (0.002m) completely eliminates coplanar Z-fighting with the floor tiles
+      if (child.name === 'Plant') {
+        child.position.y += 0.002;
+      }
+
       if (!child.isMesh) return;
 
       child.castShadow = true;
@@ -787,8 +802,14 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       }
 
       // Plant Pot / Vase -> Travertine
-      if (has('pot') || has('vase') || has('clay')) {
+      if (has('pot') || has('vase')) {
         child.material = travertineMaterial;
+        return;
+      }
+
+      // Plant Interior Soil (Clay) -> Matte Earth
+      if (has('clay')) {
+        child.material = soilMaterial;
         return;
       }
 
@@ -883,6 +904,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
 
     plasterMaterial.envMapIntensity = 0.2 * envScale;
     travertineMaterial.envMapIntensity = 0.3 * envScale;
+    soilMaterial.envMapIntensity = 0.1 * envScale;          // Keep soil dark and matte
     porcelainMaterial.envMapIntensity = 0.35 * envScale;
     goldMaterial.envMapIntensity = 0.45 * envScale; // Softer champagne anodized sheen
     luxuryGlassMaterial.envMapIntensity = 0.7 * envScale;   // Quieter reflections
@@ -903,6 +925,7 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
     isNightMode, invalidate,
     plasterMaterial,
     travertineMaterial,
+    soilMaterial,
     porcelainMaterial,
     goldMaterial,
     luxuryGlassMaterial,
