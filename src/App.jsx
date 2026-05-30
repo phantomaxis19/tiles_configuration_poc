@@ -11,6 +11,8 @@ import TileConfigurator from './components/TileConfigurator.jsx';
 
 function CinematicIntro({ isLoaded, controlsRef }) {
   const { camera, size } = useThree();
+  const animatingRef = useRef(false);
+  const hasTriggeredRef = useRef(false);
   
   // Base desktop camera preset coordinates
   const baseStart = new THREE.Vector3(7.88, 3.31, -6.80);
@@ -41,44 +43,43 @@ function CinematicIntro({ isLoaded, controlsRef }) {
   }, [size.width, size.height]);
 
   useEffect(() => {
-    if (isLoaded) {
+    if (isLoaded && !hasTriggeredRef.current) {
+      hasTriggeredRef.current = true;
       camera.position.copy(startPos);
-      const controls = controlsRef.current;
-      if (controls) {
-        controls.target.copy(targetVal);
-        controls.enabled = false;
-        controls.enableDamping = false; // Disable damping temporarily during intro sweep
-        controls.update();
-
-        // 1. Elegantly sweep the camera position using GSAP power2.inOut
-        gsap.to(camera.position, {
-          x: endPos.x,
-          y: endPos.y,
-          z: endPos.z,
-          duration: 2.4,
-          ease: 'power2.inOut'
-        });
-
-        // 2. Elegantly sweep the target value
-        gsap.to(controls.target, {
-          x: targetVal.x,
-          y: targetVal.y,
-          z: targetVal.z,
-          duration: 2.4,
-          ease: 'power2.inOut',
-          onUpdate: () => {
-            controls.update();
-          },
-          onComplete: () => {
-            controls.enabled = true;
-            controls.enableDamping = true; // Re-enable damping for smooth touch orbit dragging
-            controls.update();
-            console.log("Cinematic intro completed via GSAP safely. OrbitControls engaged smoothly.");
-          }
-        });
+      if (controlsRef.current) {
+        controlsRef.current.target.copy(targetVal);
+        controlsRef.current.enabled = false;
+        controlsRef.current.enableDamping = false; // Disable damping temporarily to prevent conflicts
+        controlsRef.current.update();
       }
+      animatingRef.current = true;
     }
-  }, [isLoaded, camera, controlsRef, startPos, endPos]);
+  }, [isLoaded, camera, controlsRef, startPos]);
+
+  useFrame((state, delta) => {
+    if (!animatingRef.current || !controlsRef.current) return;
+
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, endPos.x, 2.8, delta);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, endPos.y, 2.8, delta);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, endPos.z, 2.8, delta);
+
+    controlsRef.current.target.x = THREE.MathUtils.damp(controlsRef.current.target.x, targetVal.x, 2.8, delta);
+    controlsRef.current.target.y = THREE.MathUtils.damp(controlsRef.current.target.y, targetVal.y, 2.8, delta);
+    controlsRef.current.target.z = THREE.MathUtils.damp(controlsRef.current.target.z, targetVal.z, 2.8, delta);
+
+    controlsRef.current.update();
+
+    const dist = camera.position.distanceTo(endPos);
+    if (dist < 0.015) {
+      camera.position.copy(endPos);
+      controlsRef.current.target.copy(targetVal);
+      controlsRef.current.enabled = true;
+      controlsRef.current.enableDamping = true; // Re-enable damping for smooth orbit operations
+      controlsRef.current.update();
+      animatingRef.current = false;
+      console.log("Cinematic intro completed. OrbitControls engaged smoothly.");
+    }
+  });
 
   return null;
 }

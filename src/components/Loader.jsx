@@ -17,7 +17,7 @@ export default function Loader({ onComplete }) {
     gsap.to({ val: smoothProgress }, {
       val: progress,
       duration: 0.4,
-      ease: 'power1.out',
+      ease: 'power2.inOut',
       onUpdate: function () {
         setSmoothProgress(Math.min(Math.round(this.targets()[0].val), 100));
       }
@@ -50,7 +50,7 @@ export default function Loader({ onComplete }) {
         opacity: 0,
         y: -20,
         duration: 1.0,
-        ease: 'power3.out',
+        ease: 'power2.inOut',
         stagger: 0.15
       });
 
@@ -58,7 +58,7 @@ export default function Loader({ onComplete }) {
       tl.to(containerRef.current, {
         yPercent: -100,
         duration: 2.2,
-        ease: 'power2.out',
+        ease: 'power2.inOut',
         delay: 0.3,
         onStart: () => {
           // Trigger the camera zoom glide concurrently as the curtain begins lifting!
