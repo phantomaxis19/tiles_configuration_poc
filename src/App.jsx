@@ -309,6 +309,66 @@ export default function App() {
     return 'Charcoal Grey';
   };
 
+  const calculateQuotation = () => {
+    const leftWallArea = 5.56;
+    const backLeftWallArea = 2.78;
+    const backRightWallArea = 4.17;
+    const floorArea = 10.5;
+
+    const priceMap = {
+      white: 950,
+      brown: 850,
+      mosaic: 1350
+    };
+
+    const leftWallPrice = priceMap[wallTileConfig.textureLeft || 'white'] || 950;
+    const backLeftWallPrice = priceMap[wallTileConfig.textureBackLeft || 'white'] || 950;
+    const backRightWallPrice = priceMap[wallTileConfig.textureBackRight || 'white'] || 950;
+    const floorPrice = priceMap[floorTileConfig.textureSet || 'white'] || 950;
+
+    const leftWallCost = leftWallArea * leftWallPrice;
+    const backLeftWallCost = backLeftWallArea * backLeftWallPrice;
+    const backRightWallCost = backRightWallArea * backRightWallPrice;
+    const wallTileCost = leftWallCost + backLeftWallCost + backRightWallCost;
+    const floorTileCost = floorArea * floorPrice;
+
+    const totalArea = leftWallArea + backLeftWallArea + backRightWallArea + floorArea;
+    const groutCost = totalArea * 0.5 * 120;
+
+    const wallTileArea = wallTileConfig.tileWidth * wallTileConfig.tileHeight;
+    const floorTileArea = floorTileConfig.tileWidth * floorTileConfig.tileHeight;
+
+    const wallTileQty = Math.ceil(((leftWallArea + backLeftWallArea + backRightWallArea) / wallTileArea) * 1.10);
+    const floorTileQty = Math.ceil((floorArea / floorTileArea) * 1.10);
+
+    const subtotal = wallTileCost + floorTileCost + groutCost;
+    const gstAmount = subtotal * 0.18;
+    const netTotal = subtotal + gstAmount;
+
+    return {
+      leftWallCost,
+      backLeftWallCost,
+      backRightWallCost,
+      wallTileCost,
+      floorTileCost,
+      groutCost,
+      totalArea,
+      wallTileQty,
+      floorTileQty,
+      subtotal,
+      gstAmount,
+      netTotal,
+      prices: {
+        leftWallUnit: leftWallPrice,
+        backLeftWallUnit: backLeftWallPrice,
+        backRightWallUnit: backRightWallPrice,
+        floorUnit: floorPrice
+      }
+    };
+  };
+
+  const quote = calculateQuotation();
+
   return (
     <div style={{ width: '100vw', height: '100dvh', position: 'relative', overflow: 'hidden' }}>
       
@@ -584,6 +644,57 @@ export default function App() {
               />
             </div>
 
+            {/* Quotation Quick Estimates */}
+            <div style={{
+              width: '100%',
+              background: isNightMode ? 'rgba(255,255,255,0.02)' : 'rgba(197, 160, 89, 0.04)',
+              border: isNightMode ? '1px solid rgba(255,255,255,0.06)' : '1px solid rgba(197, 160, 89, 0.15)',
+              borderRadius: '8px',
+              padding: '12px',
+              boxSizing: 'border-box',
+              marginBottom: '20px',
+              textAlign: 'left'
+            }}>
+              <div style={{
+                fontFamily: '"Outfit", sans-serif',
+                fontSize: '9px',
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                color: '#C5A059',
+                borderBottom: '1px solid rgba(197, 160, 89, 0.2)',
+                paddingBottom: '4px',
+                marginBottom: '8px'
+              }}>Estimated Materials Quotation</div>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: isNightMode ? 'rgba(255,255,255,0.7)' : '#7E7368' }}>
+                  <span>Wall Tiles ({quote.wallTileQty} pcs with 10% buffer)</span>
+                  <span style={{ fontWeight: 600, color: isNightMode ? '#FFF' : '#2C2520' }}>₹{Math.round(quote.wallTileCost).toLocaleString('en-IN')}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: isNightMode ? 'rgba(255,255,255,0.7)' : '#7E7368' }}>
+                  <span>Floor Tiles ({quote.floorTileQty} pcs with 10% buffer)</span>
+                  <span style={{ fontWeight: 600, color: isNightMode ? '#FFF' : '#2C2520' }}>₹{Math.round(quote.floorTileCost).toLocaleString('en-IN')}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: isNightMode ? 'rgba(255,255,255,0.7)' : '#7E7368' }}>
+                  <span>Grout Binder (Est. {Math.round(quote.totalArea * 0.5)} kg)</span>
+                  <span style={{ fontWeight: 600, color: isNightMode ? '#FFF' : '#2C2520' }}>₹{Math.round(quote.groutCost).toLocaleString('en-IN')}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: isNightMode ? 'rgba(255,255,255,0.7)' : '#7E7368', borderTop: '1px dashed rgba(197,160,89,0.2)', paddingTop: '4px', marginTop: '2px' }}>
+                  <span>Subtotal</span>
+                  <span style={{ fontWeight: 600, color: isNightMode ? '#FFF' : '#2C2520' }}>₹{Math.round(quote.subtotal).toLocaleString('en-IN')}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: isNightMode ? 'rgba(255,255,255,0.7)' : '#7E7368' }}>
+                  <span>GST (18% building materials tax)</span>
+                  <span style={{ fontWeight: 600, color: isNightMode ? '#FFF' : '#2C2520' }}>₹{Math.round(quote.gstAmount).toLocaleString('en-IN')}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#C5A059', fontWeight: 700, borderTop: '1px solid rgba(197,160,89,0.3)', paddingTop: '4px', marginTop: '2px' }}>
+                  <span>Estimated Total (Net Quote)</span>
+                  <span>₹{Math.round(quote.netTotal).toLocaleString('en-IN')}</span>
+                </div>
+              </div>
+            </div>
+
             {/* Selection Options Row */}
             <div style={{ display: 'flex', gap: '16px', width: '100%' }}>
               
@@ -803,7 +914,9 @@ export default function App() {
                       ['Tile Size', `${wallTileConfig.tileWidth * 1000}×${wallTileConfig.tileHeight * 1000} mm`],
                       ['Grout Width', `${wallTileConfig.groutWidth * 1000} mm`],
                       ['Grout Color', getGroutColorName(wallTileConfig.groutColor)],
-                      ['Layout', wallTileConfig.layout.toUpperCase()]
+                      ['Layout', wallTileConfig.layout.toUpperCase()],
+                      ['Area Covered', '12.51 sq. m (134.6 sq. ft)'],
+                      ['Quantity Required', `${quote.wallTileQty} pcs (10% buffer incl.)`]
                     ].map(([label, val]) => (
                       <tr key={label} style={{ borderBottom: '1px solid rgba(0,0,0,0.03)' }}>
                         <td style={{ padding: '4px 0', fontWeight: 500, color: '#7E7368' }}>{label}</td>
@@ -842,11 +955,58 @@ export default function App() {
                       ['Tile Size', `${floorTileConfig.tileWidth * 1000}×${floorTileConfig.tileHeight * 1000} mm`],
                       ['Grout Width', `${floorTileConfig.groutWidth * 1000} mm`],
                       ['Grout Color', getGroutColorName(floorTileConfig.groutColor)],
-                      ['Layout', floorTileConfig.layout.toUpperCase()]
+                      ['Layout', floorTileConfig.layout.toUpperCase()],
+                      ['Area Covered', '10.50 sq. m (113.0 sq. ft)'],
+                      ['Quantity Required', `${quote.floorTileQty} pcs (10% buffer incl.)`]
                     ].map(([label, val]) => (
                       <tr key={label} style={{ borderBottom: '1px solid rgba(0,0,0,0.03)' }}>
                         <td style={{ padding: '4px 0', fontWeight: 500, color: '#7E7368' }}>{label}</td>
                         <td style={{ padding: '4px 0', fontWeight: 600, color: '#2C2520', textAlign: 'right' }}>{val}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Estimated Quotation Invoice */}
+              <div 
+                className="print-avoid-break"
+                style={{
+                  border: '1px solid rgba(197, 160, 89, 0.25)',
+                  borderRadius: '8px',
+                  padding: '12px 14px',
+                  background: '#FAF8F5',
+                  marginTop: '10px'
+                }}
+              >
+                <h3 style={{
+                  fontFamily: '"Outfit", sans-serif',
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: '#C5A059',
+                  margin: '0 0 8px 0',
+                  borderBottom: '1px solid rgba(197, 160, 89, 0.25)',
+                  paddingBottom: '4px'
+                }}>Orientbell Quotation Invoice</h3>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10px' }}>
+                  <tbody>
+                    {[
+                      ['Wall Tiles Estimate', `₹${Math.round(quote.wallTileCost).toLocaleString('en-IN')}`],
+                      ['Floor Tiles Estimate', `₹${Math.round(quote.floorTileCost).toLocaleString('en-IN')}`],
+                      ['Grout Binder Estimate', `₹${Math.round(quote.groutCost).toLocaleString('en-IN')}`],
+                      ['Subtotal', `₹${Math.round(quote.subtotal).toLocaleString('en-IN')}`],
+                      ['GST (18%)', `₹${Math.round(quote.gstAmount).toLocaleString('en-IN')}`],
+                      ['Estimated Net Quotation', `₹${Math.round(quote.netTotal).toLocaleString('en-IN')}`]
+                    ].map(([label, val], idx, arr) => (
+                      <tr key={label} style={{ 
+                        borderBottom: idx === arr.length - 1 ? 'none' : '1px solid rgba(0,0,0,0.03)',
+                        fontWeight: idx === arr.length - 1 ? 700 : 'normal',
+                        color: idx === arr.length - 1 ? '#C5A059' : '#2C2520'
+                      }}>
+                        <td style={{ padding: '4px 0', color: idx === arr.length - 1 ? '#C5A059' : '#7E7368' }}>{label}</td>
+                        <td style={{ padding: '4px 0', textAlign: 'right' }}>{val}</td>
                       </tr>
                     ))}
                   </tbody>
