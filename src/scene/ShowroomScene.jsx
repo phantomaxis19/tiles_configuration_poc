@@ -460,14 +460,17 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       envMapIntensity: 0.45
     });
 
-    // Premium Realistic Tint Glass (Subtle reflections)
+    // Premium Realistic Tint Glass (Physical Transmission and Refraction)
     const luxuryGlassMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#EAF0F2'),
-      transparent: true,
-      opacity: 0.15,
+      color: new THREE.Color('#C9DFE6'), // Soft premium teal-aquamarine refraction tint
+      transparent: false,                // Fully physical transmission glass should be opaque in alpha
+      opacity: 1.0,
       depthWrite: false,
+      transmission: 0.96,                // High light transmission
+      thickness: 0.08,                   // Physical glass thickness in meters
+      ior: 1.52,                         // Index of refraction for glass (1.52)
       roughness: 0.02,
-      metalness: 0.1,
+      metalness: 0.0,
       clearcoat: 1.0,
       clearcoatRoughness: 0.01,
       envMapIntensity: 0.7
