@@ -27,8 +27,8 @@ yarn-error.log*
 .eslintcache
 
 # Raw Large Assets (Excluded to keep repo lightweight, optimized WebP is in public/)
-textures/
-assets/
+/textures/
+/assets/
 *.blend
 *.blend1
 optimize_textures.py
