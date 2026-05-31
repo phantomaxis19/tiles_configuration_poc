@@ -847,28 +847,89 @@ export default function App() {
           {/* Two-Column Layout Wrapper */}
           <div style={{ display: 'flex', gap: '24px', alignItems: 'flex-start', marginBottom: '20px' }}>
             
-            {/* Left Side: Screenshot Render (Compact Box) */}
+            {/* Left Side: Screenshot Render & Dynamic Spec Details */}
             <div style={{
               flex: '1.2',
-              border: '1px solid rgba(0,0,0,0.06)',
-              background: '#FAF8F5',
-              padding: '6px',
-              borderRadius: '6px',
               display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              flexDirection: 'column',
+              gap: '14px',
               boxSizing: 'border-box'
             }}>
-              <img 
-                src={capturedScreenshot} 
-                alt="Design Spec" 
-                style={{
-                  width: '100%',
-                  maxHeight: '320px',
-                  objectFit: 'contain',
-                  borderRadius: '4px'
-                }}
-              />
+              <div style={{
+                border: '1px solid rgba(0,0,0,0.06)',
+                background: '#FAF8F5',
+                padding: '6px',
+                borderRadius: '6px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxSizing: 'border-box'
+              }}>
+                <img 
+                  src={capturedScreenshot} 
+                  alt="Design Spec" 
+                  style={{
+                    width: '100%',
+                    maxHeight: '280px',
+                    objectFit: 'contain',
+                    borderRadius: '4px'
+                  }}
+                />
+              </div>
+
+              {/* Consultation Details Card */}
+              <div style={{
+                border: '1px solid rgba(197, 160, 89, 0.15)',
+                borderRadius: '8px',
+                padding: '12px 14px',
+                background: '#FAF8F5'
+              }}>
+                <h3 style={{
+                  fontFamily: '"Outfit", sans-serif',
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: '#C5A059',
+                  margin: '0 0 8px 0',
+                  borderBottom: '1px solid rgba(197, 160, 89, 0.2)',
+                  paddingBottom: '4px'
+                }}>Design Consultation Details</h3>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10px' }}>
+                  <tbody>
+                    {[
+                      ['Consultation ID', `OBL-${Math.floor(100000 + Math.random() * 900000)}`],
+                      ['Visualizer Studio', 'Orientbell Axiom 3D Engine'],
+                      ['Store / Channel Partner', 'Orientbell Boutique Showroom'],
+                      ['Status', 'Approved Design Spec']
+                    ].map(([label, val]) => (
+                      <tr key={label} style={{ borderBottom: '1px solid rgba(0,0,0,0.03)' }}>
+                        <td style={{ padding: '4px 0', fontWeight: 500, color: '#7E7368' }}>{label}</td>
+                        <td style={{ padding: '4px 0', fontWeight: 600, color: '#2C2520', textAlign: 'right' }}>{val}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Signature / Approval Blocks */}
+              <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                marginTop: '10px',
+                padding: '0 8px'
+              }}>
+                <div style={{ textAlign: 'left' }}>
+                  <div style={{ fontSize: '8px', color: '#A69B8E', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Prepared By</div>
+                  <div style={{ height: '24px', borderBottom: '1px solid rgba(0,0,0,0.15)', width: '100px', margin: '4px 0' }} />
+                  <div style={{ fontSize: '9px', fontWeight: 600, color: '#2C2520' }}>OBL Consultant</div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: '8px', color: '#A69B8E', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Customer Approval</div>
+                  <div style={{ height: '24px', borderBottom: '1px solid rgba(0,0,0,0.15)', width: '100px', margin: '4px 0' }} />
+                  <div style={{ fontSize: '9px', fontWeight: 600, color: '#2C2520' }}>Signature / Date</div>
+                </div>
+              </div>
             </div>
 
             {/* Right Side: Specifications Stacked Vertically & Neatly */}

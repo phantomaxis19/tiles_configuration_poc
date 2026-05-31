@@ -236,9 +236,13 @@ input[type="range"]::-moz-range-thumb {
   }
 
   /* Force display only the portal-rendered spec sheet directly on body */
-  #print-spec-sheet, #print-spec-sheet * {
+  #print-spec-sheet {
     visibility: visible !important;
     display: block !important;
+  }
+
+  #print-spec-sheet * {
+    visibility: visible !important;
   }
 
   #print-spec-sheet {
