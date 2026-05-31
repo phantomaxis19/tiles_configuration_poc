@@ -844,125 +844,64 @@ export default function App() {
             </div>
           </div>
 
-          {/* Two-Column Layout Wrapper */}
-          <div style={{ display: 'flex', gap: '24px', alignItems: 'flex-start', marginBottom: '20px' }}>
+          {/* Full-Width Hero Screenshot Render (Quite Big) */}
+          <div style={{
+            width: '100%',
+            border: '1px solid rgba(0,0,0,0.06)',
+            background: '#FAF8F5',
+            padding: '8px',
+            borderRadius: '8px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxSizing: 'border-box',
+            marginBottom: '20px'
+          }}>
+            <img 
+              src={capturedScreenshot} 
+              alt="Design Spec" 
+              style={{
+                width: '100%',
+                maxHeight: '360px',
+                objectFit: 'contain',
+                borderRadius: '6px'
+              }}
+            />
+          </div>
+
+          {/* Two-Column Specifications & Quotation Grid */}
+          <div style={{ display: 'flex', gap: '20px', alignItems: 'flex-start', marginBottom: '20px' }}>
             
-            {/* Left Side: Screenshot Render & Dynamic Spec Details */}
+            {/* Left Column: Wall Tile Specifications & Consultation Details */}
             <div style={{
-              flex: '1.2',
+              flex: '1',
               display: 'flex',
               flexDirection: 'column',
-              gap: '14px',
+              gap: '12px',
               boxSizing: 'border-box'
             }}>
-              <div style={{
-                border: '1px solid rgba(0,0,0,0.06)',
-                background: '#FAF8F5',
-                padding: '6px',
-                borderRadius: '6px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxSizing: 'border-box'
-              }}>
-                <img 
-                  src={capturedScreenshot} 
-                  alt="Design Spec" 
-                  style={{
-                    width: '100%',
-                    maxHeight: '280px',
-                    objectFit: 'contain',
-                    borderRadius: '4px'
-                  }}
-                />
-              </div>
-
-              {/* Consultation Details Card */}
-              <div style={{
-                border: '1px solid rgba(197, 160, 89, 0.15)',
-                borderRadius: '8px',
-                padding: '12px 14px',
-                background: '#FAF8F5'
-              }}>
-                <h3 style={{
-                  fontFamily: '"Outfit", sans-serif',
-                  fontSize: '10px',
-                  fontWeight: 700,
-                  letterSpacing: '0.1em',
-                  textTransform: 'uppercase',
-                  color: '#C5A059',
-                  margin: '0 0 8px 0',
-                  borderBottom: '1px solid rgba(197, 160, 89, 0.2)',
-                  paddingBottom: '4px'
-                }}>Design Consultation Details</h3>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10px' }}>
-                  <tbody>
-                    {[
-                      ['Consultation ID', `OBL-${Math.floor(100000 + Math.random() * 900000)}`],
-                      ['Visualizer Studio', 'Orientbell Axiom 3D Engine'],
-                      ['Store / Channel Partner', 'Orientbell Boutique Showroom'],
-                      ['Status', 'Approved Design Spec']
-                    ].map(([label, val]) => (
-                      <tr key={label} style={{ borderBottom: '1px solid rgba(0,0,0,0.03)' }}>
-                        <td style={{ padding: '4px 0', fontWeight: 500, color: '#7E7368' }}>{label}</td>
-                        <td style={{ padding: '4px 0', fontWeight: 600, color: '#2C2520', textAlign: 'right' }}>{val}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Signature / Approval Blocks */}
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                marginTop: '10px',
-                padding: '0 8px'
-              }}>
-                <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontSize: '8px', color: '#A69B8E', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Prepared By</div>
-                  <div style={{ height: '24px', borderBottom: '1px solid rgba(0,0,0,0.15)', width: '100px', margin: '4px 0' }} />
-                  <div style={{ fontSize: '9px', fontWeight: 600, color: '#2C2520' }}>OBL Consultant</div>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '8px', color: '#A69B8E', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Customer Approval</div>
-                  <div style={{ height: '24px', borderBottom: '1px solid rgba(0,0,0,0.15)', width: '100px', margin: '4px 0' }} />
-                  <div style={{ fontSize: '9px', fontWeight: 600, color: '#2C2520' }}>Signature / Date</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Side: Specifications Stacked Vertically & Neatly */}
-            <div style={{
-              flex: '0.8',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '14px',
-              boxSizing: 'border-box'
-            }}>
-              
               {/* Wall Tile Specifications */}
               <div 
                 className="print-avoid-break"
                 style={{
                   border: '1px solid rgba(197, 160, 89, 0.15)',
                   borderRadius: '8px',
-                  padding: '12px 14px',
+                  padding: '10px 12px',
                   background: '#FAF8F5'
                 }}
               >
                 <h3 style={{
                   fontFamily: '"Outfit", sans-serif',
-                  fontSize: '10px',
+                  fontSize: '9px',
                   fontWeight: 700,
                   letterSpacing: '0.1em',
                   textTransform: 'uppercase',
                   color: '#C5A059',
-                  margin: '0 0 8px 0',
+                  margin: '0 0 6px 0',
                   borderBottom: '1px solid rgba(197, 160, 89, 0.2)',
-                  paddingBottom: '4px'
+                  paddingBottom: '3px'
                 }}>Wall Tile Specifications</h3>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10px' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '9px' }}>
                   <tbody>
                     {[
                       ...(wallTileConfig.textureLeft === wallTileConfig.textureBackLeft && wallTileConfig.textureBackLeft === wallTileConfig.textureBackRight
@@ -980,36 +919,80 @@ export default function App() {
                       ['Quantity Required', `${quote.wallTileQty} pcs (10% buffer incl.)`]
                     ].map(([label, val]) => (
                       <tr key={label} style={{ borderBottom: '1px solid rgba(0,0,0,0.03)' }}>
-                        <td style={{ padding: '4px 0', fontWeight: 500, color: '#7E7368' }}>{label}</td>
-                        <td style={{ padding: '4px 0', fontWeight: 600, color: '#2C2520', textAlign: 'right' }}>{val}</td>
+                        <td style={{ padding: '3px 0', fontWeight: 500, color: '#7E7368' }}>{label}</td>
+                        <td style={{ padding: '3px 0', fontWeight: 600, color: '#2C2520', textAlign: 'right' }}>{val}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
+              {/* Consultation Details Card */}
+              <div style={{
+                border: '1px solid rgba(197, 160, 89, 0.15)',
+                borderRadius: '8px',
+                padding: '10px 12px',
+                background: '#FAF8F5'
+              }}>
+                <h3 style={{
+                  fontFamily: '"Outfit", sans-serif',
+                  fontSize: '9px',
+                  fontWeight: 700,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: '#C5A059',
+                  margin: '0 0 6px 0',
+                  borderBottom: '1px solid rgba(197, 160, 89, 0.2)',
+                  paddingBottom: '3px'
+                }}>Design Consultation Details</h3>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '9px' }}>
+                  <tbody>
+                    {[
+                      ['Consultation ID', `OBL-${Math.floor(100000 + Math.random() * 900000)}`],
+                      ['Visualizer Studio', 'Orientbell Axiom 3D Engine'],
+                      ['Store / Partner', 'Orientbell Boutique Showroom'],
+                      ['Status', 'Approved Design Spec']
+                    ].map(([label, val]) => (
+                      <tr key={label} style={{ borderBottom: '1px solid rgba(0,0,0,0.03)' }}>
+                        <td style={{ padding: '3px 0', fontWeight: 500, color: '#7E7368' }}>{label}</td>
+                        <td style={{ padding: '3px 0', fontWeight: 600, color: '#2C2520', textAlign: 'right' }}>{val}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Right Column: Floor Tile Specifications & Quotation Invoice */}
+            <div style={{
+              flex: '1',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+              boxSizing: 'border-box'
+            }}>
               {/* Floor Tile Specifications */}
               <div 
                 className="print-avoid-break"
                 style={{
                   border: '1px solid rgba(197, 160, 89, 0.15)',
                   borderRadius: '8px',
-                  padding: '12px 14px',
+                  padding: '10px 12px',
                   background: '#FAF8F5'
                 }}
               >
                 <h3 style={{
                   fontFamily: '"Outfit", sans-serif',
-                  fontSize: '10px',
+                  fontSize: '9px',
                   fontWeight: 700,
                   letterSpacing: '0.1em',
                   textTransform: 'uppercase',
                   color: '#C5A059',
-                  margin: '0 0 8px 0',
+                  margin: '0 0 6px 0',
                   borderBottom: '1px solid rgba(197, 160, 89, 0.2)',
-                  paddingBottom: '4px'
+                  paddingBottom: '3px'
                 }}>Floor Tile Specifications</h3>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10px' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '9px' }}>
                   <tbody>
                     {[
                       ['Material', floorTileConfig.textureSet.toUpperCase()],
@@ -1021,8 +1004,8 @@ export default function App() {
                       ['Quantity Required', `${quote.floorTileQty} pcs (10% buffer incl.)`]
                     ].map(([label, val]) => (
                       <tr key={label} style={{ borderBottom: '1px solid rgba(0,0,0,0.03)' }}>
-                        <td style={{ padding: '4px 0', fontWeight: 500, color: '#7E7368' }}>{label}</td>
-                        <td style={{ padding: '4px 0', fontWeight: 600, color: '#2C2520', textAlign: 'right' }}>{val}</td>
+                        <td style={{ padding: '3px 0', fontWeight: 500, color: '#7E7368' }}>{label}</td>
+                        <td style={{ padding: '3px 0', fontWeight: 600, color: '#2C2520', textAlign: 'right' }}>{val}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1035,23 +1018,22 @@ export default function App() {
                 style={{
                   border: '1px solid rgba(197, 160, 89, 0.25)',
                   borderRadius: '8px',
-                  padding: '12px 14px',
-                  background: '#FAF8F5',
-                  marginTop: '10px'
+                  padding: '10px 12px',
+                  background: '#FAF8F5'
                 }}
               >
                 <h3 style={{
                   fontFamily: '"Outfit", sans-serif',
-                  fontSize: '10px',
+                  fontSize: '9px',
                   fontWeight: 700,
                   letterSpacing: '0.1em',
                   textTransform: 'uppercase',
                   color: '#C5A059',
-                  margin: '0 0 8px 0',
+                  margin: '0 0 6px 0',
                   borderBottom: '1px solid rgba(197, 160, 89, 0.25)',
-                  paddingBottom: '4px'
+                  paddingBottom: '3px'
                 }}>Orientbell Quotation Invoice</h3>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10px' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '9px' }}>
                   <tbody>
                     {[
                       ['Wall Tiles Estimate', `₹${Math.round(quote.wallTileCost).toLocaleString('en-IN')}`],
@@ -1066,14 +1048,33 @@ export default function App() {
                         fontWeight: idx === arr.length - 1 ? 700 : 'normal',
                         color: idx === arr.length - 1 ? '#C5A059' : '#2C2520'
                       }}>
-                        <td style={{ padding: '4px 0', color: idx === arr.length - 1 ? '#C5A059' : '#7E7368' }}>{label}</td>
-                        <td style={{ padding: '4px 0', textAlign: 'right' }}>{val}</td>
+                        <td style={{ padding: '3px 0', color: idx === arr.length - 1 ? '#C5A059' : '#7E7368' }}>{label}</td>
+                        <td style={{ padding: '3px 0', textAlign: 'right' }}>{val}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+            </div>
+          </div>
 
+          {/* Signature / Approval Blocks */}
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            marginTop: '15px',
+            marginBottom: '20px',
+            padding: '0 8px'
+          }}>
+            <div style={{ textAlign: 'left' }}>
+              <div style={{ fontSize: '8px', color: '#A69B8E', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Prepared By</div>
+              <div style={{ height: '24px', borderBottom: '1px solid rgba(0,0,0,0.15)', width: '150px', margin: '4px 0' }} />
+              <div style={{ fontSize: '9px', fontWeight: 600, color: '#2C2520' }}>OBL Consultant Signature</div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontSize: '8px', color: '#A69B8E', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Customer Approval</div>
+              <div style={{ height: '24px', borderBottom: '1px solid rgba(0,0,0,0.15)', width: '150px', margin: '4px 0' }} />
+              <div style={{ fontSize: '9px', fontWeight: 600, color: '#2C2520' }}>Authorized Signature / Date</div>
             </div>
           </div>
 
