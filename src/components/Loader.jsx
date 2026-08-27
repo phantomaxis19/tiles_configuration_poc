@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useProgress } from '@react-three/drei';
 import gsap from 'gsap';
 
-export default function Loader({ onComplete }) {
+export default function Loader({ onComplete, onRevealStart }) {
   const { active, progress, loaded, total } = useProgress();
   const containerRef = useRef(null);
   const brandRef = useRef(null);
@@ -61,6 +61,9 @@ export default function Loader({ onComplete }) {
         duration: 2.2,
         ease: 'power2.inOut',
         delay: 0.3,
+        onStart: () => {
+          if (onRevealStart) onRevealStart();
+        },
         onComplete: () => {
           // Trigger camera sweep & UI mount after the curtain has fully exited the viewport
           if (onComplete) onComplete();
