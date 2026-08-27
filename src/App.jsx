@@ -186,6 +186,8 @@ export default function App() {
   const [capturedScreenshot, setCapturedScreenshot] = useState(null);
   const [showDimensions, setShowDimensions] = useState(false);
   const [activeTab, onTabChange] = useState('wall'); // Lifted activeTab state for hotspot integration
+  const [workflowActive, setWorkflowActive] = useState(false);
+  const [workflowStep, setWorkflowStep] = useState(1);
   
   const controlsRef = useRef(null);
   const cameraTweenRef = useRef(null);
@@ -414,6 +416,47 @@ export default function App() {
         </button>
       )}
 
+      {/* Floating Dynamic Customer Design Tour Toggle Button */}
+      {isLoaded && (
+        <button
+          onClick={() => {
+            setWorkflowActive(!workflowActive);
+            setWorkflowStep(1);
+          }}
+          style={{
+            position: 'absolute',
+            top: isMobile ? '16px' : '24px',
+            left: (isMobile || isTablet) ? '64px' : 'auto',
+            right: (isMobile || isTablet) ? 'auto' : '290px',
+            zIndex: 10,
+            width: isMobile ? '38px' : '42px',
+            height: isMobile ? '38px' : '42px',
+            borderRadius: '50%',
+            background: workflowActive 
+              ? '#C5A059' 
+              : (isNightMode ? 'rgba(20, 20, 21, 0.65)' : 'rgba(253, 251, 247, 0.65)'),
+            backdropFilter: 'blur(20px) saturate(160%)',
+            WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+            border: isNightMode ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(197, 160, 89, 0.15)',
+            color: workflowActive
+              ? '#FAF8F5'
+              : (isNightMode ? 'rgba(255, 255, 255, 0.85)' : '#2C2520'),
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: isNightMode ? '0 10px 40px rgba(0,0,0,0.5)' : '0 10px 40px rgba(197, 160, 89, 0.06)',
+            transition: 'background 0.4s cubic-bezier(0.45,0,0.55,1), color 0.4s cubic-bezier(0.45,0,0.55,1), box-shadow 0.4s cubic-bezier(0.45,0,0.55,1)',
+            outline: 'none',
+          }}
+          title="Toggle interactive design workflow guide"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+        </button>
+      )}
+
       {/* Floating Glassmorphic Mode Toggle UI */}
       {isLoaded && (
         <div style={{
@@ -547,6 +590,135 @@ export default function App() {
           activeTab={activeTab}
           onTabChange={onTabChange}
         />
+      )}
+
+      {/* Interactive Guided Customer Design Stepper Card */}
+      {isLoaded && workflowActive && (
+        <div style={{
+          position: 'absolute',
+          bottom: isMobile ? '16px' : '32px',
+          right: isMobile ? '16px' : '32px',
+          left: isMobile ? '16px' : 'auto',
+          width: isMobile ? 'auto' : '320px',
+          zIndex: 90,
+          background: isNightMode ? 'rgba(20, 20, 21, 0.85)' : 'rgba(253, 251, 247, 0.85)',
+          backdropFilter: 'blur(20px) saturate(160%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+          border: isNightMode ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(197, 160, 89, 0.25)',
+          borderRadius: '12px',
+          padding: '16px',
+          boxShadow: isNightMode ? '0 15px 45px rgba(0, 0, 0, 0.4)' : '0 15px 45px rgba(197, 160, 89, 0.08)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '12px',
+          color: isNightMode ? '#FAF8F5' : '#2C2520',
+          fontFamily: '"Outfit", sans-serif',
+          transition: 'all 0.4s ease'
+        }}>
+          {/* Stepper Header */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.12em', color: '#C5A059', textTransform: 'uppercase' }}>
+              Step {workflowStep} of 5: {workflowStep === 1 && "Explore Space"}
+              {workflowStep === 2 && "Configure Wall"}
+              {workflowStep === 3 && "Configure Floor"}
+              {workflowStep === 4 && "Check Scales"}
+              {workflowStep === 5 && "Export Specification"}
+            </span>
+            <button 
+              onClick={() => {
+                setWorkflowActive(false);
+                setWorkflowStep(1);
+              }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: isNightMode ? 'rgba(255, 255, 255, 0.4)' : '#7E7368',
+                cursor: 'pointer',
+                padding: 0
+              }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          {/* Step Instruction text */}
+          <div style={{ fontSize: '11px', lineHeight: '1.5', color: isNightMode ? 'rgba(255, 255, 255, 0.75)' : '#7E7368' }}>
+            {workflowStep === 1 && "Orbit the viewport to inspect the bathroom layout from different angles, or choose a starting camera perspective."}
+            {workflowStep === 2 && "Customize the wall tiles. Select marble, stone, or mosaic finishes, and configure grout sizes or lay patterns."}
+            {workflowStep === 3 && "Select tile materials and dimensions for the floor. Triplanar coordinates automatically align the patterns."}
+            {workflowStep === 4 && "Toggle the live dynamic CAD measurement lines in the 3D viewport to verify physical scaling and proportions."}
+            {workflowStep === 5 && "Download the high-resolution render image or print the dynamically generated quotation spec sheet PDF."}
+          </div>
+
+          {/* Stepper Actions */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
+            <button
+              disabled={workflowStep === 1}
+              onClick={() => setWorkflowStep(prev => prev - 1)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: workflowStep === 1 ? 'rgba(126, 115, 104, 0.3)' : '#C5A059',
+                fontFamily: '"Outfit", sans-serif',
+                fontSize: '10px',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                cursor: workflowStep === 1 ? 'not-allowed' : 'pointer'
+              }}
+            >
+              Back
+            </button>
+
+            <button
+              onClick={() => {
+                if (workflowStep === 1) {
+                  // Jump camera to Wall Spec and set tab to wall
+                  const preset = presets.find(p => p.name === 'Wall Spec');
+                  if (preset) animateCamera(preset);
+                  onTabChange('wall');
+                  setWorkflowStep(2);
+                } else if (workflowStep === 2) {
+                  // Jump camera to Floor Spec and set tab to floor
+                  const preset = presets.find(p => p.name === 'Floor Spec');
+                  if (preset) animateCamera(preset);
+                  onTabChange('floor');
+                  setWorkflowStep(3);
+                } else if (workflowStep === 3) {
+                  // Turn on dimensions
+                  setShowDimensions(true);
+                  setWorkflowStep(4);
+                } else if (workflowStep === 4) {
+                  // Trigger export modal
+                  handleExportTrigger();
+                  setWorkflowStep(5);
+                } else {
+                  // Finish
+                  setWorkflowActive(false);
+                  setWorkflowStep(1);
+                }
+              }}
+              style={{
+                background: '#C5A059',
+                border: 'none',
+                color: '#FAF8F5',
+                borderRadius: '4px',
+                padding: '6px 12px',
+                fontFamily: '"Outfit", sans-serif',
+                fontSize: '10px',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                cursor: 'pointer'
+              }}
+            >
+              {workflowStep === 5 ? "Finish" : "Next Step"}
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Glassmorphic Central Export Format Selection Modal */}
