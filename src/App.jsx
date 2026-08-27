@@ -9,7 +9,7 @@ import Loader from './components/Loader.jsx';
 import ShowroomScene from './scene/ShowroomScene.jsx';
 import TileConfigurator from './components/TileConfigurator.jsx';
 
-function CinematicIntro({ isLoaded, controlsRef, cameraTweenRef }) {
+function CinematicIntro({ startCinematic, controlsRef, cameraTweenRef }) {
   const { camera, size, invalidate } = useThree();
   const hasTriggeredRef = useRef(false);
   
@@ -53,7 +53,7 @@ function CinematicIntro({ isLoaded, controlsRef, cameraTweenRef }) {
   }, [camera, startPos, controlsRef, invalidate]);
 
   useEffect(() => {
-    if (isLoaded && !hasTriggeredRef.current) {
+    if (startCinematic && !hasTriggeredRef.current) {
       hasTriggeredRef.current = true;
       camera.position.copy(startPos);
       
@@ -99,7 +99,7 @@ function CinematicIntro({ isLoaded, controlsRef, cameraTweenRef }) {
         });
       }
     }
-  }, [isLoaded, camera, controlsRef, startPos, endPos, cameraTweenRef, invalidate]);
+  }, [startCinematic, camera, controlsRef, startPos, endPos, cameraTweenRef, invalidate]);
 
   return null;
 }
@@ -137,6 +137,7 @@ const presets = [
 
 export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
+  const [startCinematic, setStartCinematic] = useState(false);
   const [loaderVisible, setLoaderVisible] = useState(true);
   const [isNightMode, setIsNightMode] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 600);
@@ -166,10 +167,10 @@ export default function App() {
     groutWidth: 0.003,
     groutColor: [0.29, 0.29, 0.29],
     layout: 'brick',
-    textureSet: 'white',
-    textureLeft: 'white',
-    textureBackLeft: 'white',
-    textureBackRight: 'white',
+    textureSet: 'brown',
+    textureLeft: 'brown',
+    textureBackLeft: 'brown',
+    textureBackRight: 'brown',
   });
   
   const [floorTileConfig, setFloorTileConfig] = useState({
@@ -375,7 +376,12 @@ export default function App() {
     <div style={{ width: '100vw', height: '100dvh', position: 'relative', overflow: 'hidden' }}>
       
       {/* Typographic Luxury Loader Overlay */}
-      {loaderVisible && <Loader onComplete={handleLoaderComplete} />}
+      {loaderVisible && (
+        <Loader 
+          onRevealStart={() => setStartCinematic(true)} 
+          onComplete={handleLoaderComplete} 
+        />
+      )}
 
       {/* Floating Dynamic CAD Bounding Measurement Ruler Button */}
       {isLoaded && (
@@ -1324,7 +1330,7 @@ export default function App() {
 
         <ResponsiveCamera />
         <CinematicIntro 
-          isLoaded={isLoaded} 
+          startCinematic={startCinematic} 
           controlsRef={controlsRef} 
           cameraTweenRef={cameraTweenRef} 
         />
