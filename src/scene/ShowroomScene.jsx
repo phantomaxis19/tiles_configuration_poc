@@ -473,20 +473,20 @@ export default function ShowroomScene({ isNightMode, wallTileConfig, floorTileCo
       envMapIntensity: 0.45
     });
 
-    // Premium Realistic Tint Glass (Physical Transmission and Refraction)
+    // Premium Architectural Crystal Glass (Ultra-clear, razor-sharp, zero-blur)
     const luxuryGlassMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#C9DFE6'), // Soft premium teal-aquamarine refraction tint
-      transparent: false,                // Fully physical transmission glass should be opaque in alpha
+      color: new THREE.Color('#FFFFFF'), // Pure neutral crystal clarity - no color tinting
+      transparent: true,
       opacity: 1.0,
       depthWrite: false,
-      transmission: 0.96,                // High light transmission
-      thickness: 0.08,                   // Physical glass thickness in meters
-      ior: 1.52,                         // Index of refraction for glass (1.52)
-      roughness: 0.02,
+      transmission: 0.98,                // High transmission for razor-sharp view
+      thickness: 0.005,                  // True architectural glass thickness (5mm instead of 80mm)
+      ior: 1.08,                         // Subtle, natural refraction index without distortion
+      roughness: 0.0,                    // Zero roughness eliminates transmission mipmap blur completely
       metalness: 0.0,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.01,
-      envMapIntensity: 0.7
+      clearcoat: 1.0,                    // High-end polished surface reflection
+      clearcoatRoughness: 0.0,           // Pin-sharp specular glints
+      envMapIntensity: 0.65
     });
 
     // Perfect Mirror Material (Balanced reflection)
