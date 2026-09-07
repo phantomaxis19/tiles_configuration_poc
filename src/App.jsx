@@ -292,7 +292,7 @@ export default function App() {
   const downloadPng = () => {
     if (!capturedScreenshot) return;
     const link = document.createElement('a');
-    link.download = `orientbell-showroom-design-${Date.now()}.png`;
+    link.download = `anuj-tiles-showroom-design-${Date.now()}.png`;
     link.href = capturedScreenshot;
     link.click();
   };
@@ -1000,7 +1000,7 @@ export default function App() {
                 margin: 0,
                 color: '#2C2520',
                 lineHeight: '1'
-              }}>Orientbell</h1>
+              }}>Anuj Tiles</h1>
               <p style={{
                 fontFamily: '"Outfit", sans-serif',
                 fontSize: '9px',
@@ -1126,9 +1126,9 @@ export default function App() {
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '9px' }}>
                   <tbody>
                     {[
-                      ['Consultation ID', `OBL-${Math.floor(100000 + Math.random() * 900000)}`],
-                      ['Visualizer Studio', 'Orientbell Axiom 3D Engine'],
-                      ['Store / Partner', 'Orientbell Boutique Showroom'],
+                      ['Consultation ID', `ANUJ-${Math.floor(100000 + Math.random() * 900000)}`],
+                      ['Visualizer Studio', 'Anuj Tiles Axiom 3D Engine'],
+                      ['Store / Partner', 'Anuj Tiles Boutique Showroom'],
                       ['Status', 'Approved Design Spec']
                     ].map(([label, val]) => (
                       <tr key={label} style={{ borderBottom: '1px solid rgba(0,0,0,0.03)' }}>
@@ -1210,7 +1210,7 @@ export default function App() {
                   margin: '0 0 6px 0',
                   borderBottom: '1px solid rgba(197, 160, 89, 0.25)',
                   paddingBottom: '3px'
-                }}>Orientbell Quotation Invoice</h3>
+                }}>Anuj Tiles Quotation Invoice</h3>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '9px' }}>
                   <tbody>
                     {[
@@ -1247,7 +1247,7 @@ export default function App() {
             <div style={{ textAlign: 'left' }}>
               <div style={{ fontSize: '8px', color: '#A69B8E', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Prepared By</div>
               <div style={{ height: '24px', borderBottom: '1px solid rgba(0,0,0,0.15)', width: '150px', margin: '4px 0' }} />
-              <div style={{ fontSize: '9px', fontWeight: 600, color: '#2C2520' }}>OBL Consultant Signature</div>
+              <div style={{ fontSize: '9px', fontWeight: 600, color: '#2C2520' }}>Anuj Tiles Consultant Signature</div>
             </div>
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontSize: '8px', color: '#A69B8E', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Customer Approval</div>

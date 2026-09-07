@@ -1,7 +1,7 @@
 {
-  "name": "orientbell-3d-visualizer-r3f",
+  "name": "anuj-tiles-3d-visualizer-r3f",
   "version": "1.0.0",
-  "description": "Orientbell Hyperrealistic 3D Tile Visualizer in R3F & GSAP",
+  "description": "Anuj Tiles Hyperrealistic 3D Tile Visualizer in R3F & GSAP",
   "type": "module",
   "scripts": {
     "dev": "vite",
