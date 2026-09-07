@@ -81,8 +81,8 @@ function CinematicIntro({ startCinematic, controlsRef, cameraTweenRef }) {
           tarX: targetVal.x,
           tarY: targetVal.y,
           tarZ: targetVal.z,
-          duration: 2.2,
-          ease: 'power2.inOut',
+          duration: 2.8,
+          ease: 'power3.out',
           onUpdate: () => {
             camera.position.set(animState.posX, animState.posY, animState.posZ);
             controls.target.set(animState.tarX, animState.tarY, animState.tarZ);

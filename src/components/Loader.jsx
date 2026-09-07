@@ -42,38 +42,36 @@ export default function Loader({ onComplete, onRevealStart }) {
 
   // Handle theatrical entrance reveal when loaded
   useEffect(() => {
-    // If progress hits 100 (or close, and active is false)
+    // If progress hits 100
     if (smoothProgress === 100) {
       const tl = gsap.timeline();
 
-      // 1. Slow, elegant fade out of typographic brand assets & progress bar
+      // 1. Crisp, refined fade-out of typographic branding & progress indicator
       tl.to([brandRef.current, progressRef.current], {
         opacity: 0,
-        y: -20,
-        duration: 1.0,
-        ease: 'power2.inOut',
-        stagger: 0.15
+        y: -12,
+        duration: 0.45,
+        ease: 'power2.out',
+        stagger: 0.06
       });
 
-      // 2. Heavy, slow vertical curtain slide-up with a brief dramatic pause (delay: 0.3s)
+      // 2. Smooth cinematic dissolve of the loader container
       tl.to(containerRef.current, {
-        yPercent: -100,
-        duration: 2.2,
+        opacity: 0,
+        duration: 0.85,
         ease: 'power2.inOut',
-        delay: 0.3,
         onStart: () => {
           if (onRevealStart) onRevealStart();
         },
         onComplete: () => {
-          // Trigger camera sweep & UI mount after the curtain has fully exited the viewport
           if (onComplete) onComplete();
         }
-      });
+      }, '-=0.1');
 
       // 3. Hide completely from viewport interaction
-      tl.set(containerRef.current, { visibility: 'hidden' });
+      tl.set(containerRef.current, { visibility: 'hidden', pointerEvents: 'none' });
     }
-  }, [smoothProgress, onComplete]);
+  }, [smoothProgress, onComplete, onRevealStart]);
 
   return (
     <div ref={containerRef} className="loader-container">
