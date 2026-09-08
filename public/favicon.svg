@@ -4,8 +4,20 @@
       <stop offset="0%" stop-color="#DFBA73"/>
       <stop offset="100%" stop-color="#A88238"/>
     </linearGradient>
+    <linearGradient id="tileDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#342D26"/>
+      <stop offset="100%" stop-color="#211C18"/>
+    </linearGradient>
+    <linearGradient id="tileGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C5A059"/>
+      <stop offset="100%" stop-color="#9E7D38"/>
+    </linearGradient>
   </defs>
-  <rect width="32" height="32" rx="7" fill="#1C1917"/>
-  <rect x="1.5" y="1.5" width="29" height="29" rx="5.5" fill="none" stroke="url(#goldGrad)" stroke-width="0.75" stroke-opacity="0.4"/>
-  <text x="16" y="23.5" font-family="'Cormorant Garamond', 'Cinzel', Georgia, serif" font-size="22" font-weight="500" fill="url(#goldGrad)" text-anchor="middle" letter-spacing="0">A</text>
+  <rect width="32" height="32" rx="7" fill="#141312"/>
+  <rect x="1" y="1" width="30" height="30" rx="6" fill="none" stroke="url(#goldGrad)" stroke-width="0.75" stroke-opacity="0.3"/>
+  <!-- 2x2 Luxury Architectural Tile Matrix -->
+  <rect x="5.5" y="5.5" width="9.5" height="9.5" rx="1.5" fill="url(#tileGold)"/>
+  <rect x="17" y="5.5" width="9.5" height="9.5" rx="1.5" fill="url(#tileDark)" stroke="url(#goldGrad)" stroke-width="0.5" stroke-opacity="0.4"/>
+  <rect x="5.5" y="17" width="9.5" height="9.5" rx="1.5" fill="url(#tileDark)" stroke="url(#goldGrad)" stroke-width="0.5" stroke-opacity="0.4"/>
+  <rect x="17" y="17" width="9.5" height="9.5" rx="1.5" fill="url(#tileGold)"/>
 </svg>
