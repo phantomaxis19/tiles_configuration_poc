@@ -167,10 +167,10 @@ export default function App() {
     groutWidth: 0.003,
     groutColor: [0.29, 0.29, 0.29],
     layout: 'brick',
-    textureSet: 'brown',
-    textureLeft: 'brown',
-    textureBackLeft: 'brown',
-    textureBackRight: 'brown',
+    textureSet: 'white',
+    textureLeft: 'white',
+    textureBackLeft: 'white',
+    textureBackRight: 'white',
   });
   
   const [floorTileConfig, setFloorTileConfig] = useState({
