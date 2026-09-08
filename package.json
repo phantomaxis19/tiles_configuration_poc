@@ -1,7 +1,7 @@
 {
-  "name": "anuj-tiles-3d-visualizer-r3f",
+  "name": "tile-studio-3d-visualizer",
   "version": "1.0.0",
-  "description": "Anuj Tiles Hyperrealistic 3D Tile Visualizer in R3F & GSAP",
+  "description": "Hyperrealistic 3D Tile Visualizer in R3F & GSAP",
   "type": "module",
   "scripts": {
     "dev": "vite",

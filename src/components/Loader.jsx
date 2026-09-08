@@ -77,7 +77,7 @@ export default function Loader({ onComplete, onRevealStart }) {
     <div ref={containerRef} className="loader-container">
       {/* Editorial Branding */}
       <div ref={brandRef} className="loader-brand">
-        <h1 className="loader-title">Anuj Tiles</h1>
+        <h1 className="loader-title">Tile Studio</h1>
         <p className="loader-subtitle">3D Showroom · Powered by Axiom</p>
       </div>
 
